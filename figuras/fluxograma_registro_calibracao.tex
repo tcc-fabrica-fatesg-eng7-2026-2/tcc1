@@ -1,0 +1,95 @@
+% ---------------------------------------------------------------------------
+% Fluxograma funcional do registro e gestão de calibração (TikZ, retrato).
+% Conteúdo: docs/Fluxograma_Registro_Calibracao.md
+% Requer no preâmbulo: \usepackage{tikz} e
+%   \usetikzlibrary{positioning,arrows.meta}
+% ---------------------------------------------------------------------------
+\definecolor{fxAzul}{HTML}{D9E8F5}
+\definecolor{fxVerde}{HTML}{E2EFD9}
+\definecolor{fxAmarelo}{HTML}{FFF2CC}
+\definecolor{fxSalmao}{HTML}{FCE4D6}
+\definecolor{fxCinza}{HTML}{F2F6FA}
+\definecolor{fxBorda}{HTML}{4A6076}
+\definecolor{fxTexto}{HTML}{1B2A3A}
+\begin{tikzpicture}[
+    font=\footnotesize\linespread{1}\selectfont,
+    node distance=3mm and 4mm,
+    caixa/.style={draw=fxBorda, thick, rounded corners=2pt, align=flush left,
+                  text=fxTexto, inner sep=3pt, anchor=north},
+    etapa/.style={caixa, text width=10.1cm},
+    apoio/.style={caixa, text width=4.8cm, fill=fxCinza},
+    seta/.style={-{Stealth[length=2.2mm]}, thick, draw=fxBorda},
+]
+  % --- Fluxo principal (etapas 1 a 9) ---
+  \node[etapa, fill=fxAzul] (n1) {%
+    \textbf{1. CADASTRO DO INSTRUMENTO}\\
+    \textbf{Identificação e localização:} TAG atual e anterior; cor da etiqueta;
+    instrumento; área; localização; equipamento; descrição.\\
+    \textbf{Características:} faixa e faixa de uso; unidade; criticidade;
+    PCC / PPRO / Norma / Controle; equipamento crítico Sim/Não.};
+  \node[etapa, fill=fxAzul, below=of n1] (n2) {%
+    \textbf{2. GESTÃO DA CALIBRAÇÃO}\\
+    Data da calibração e próxima calibração; periodicidade em dias;
+    anual/semestral; erro máximo aceitável; status de aprovação; correção;
+    observações.};
+  \node[etapa, fill=fxAzul, below=of n2] (n3) {%
+    \textbf{3. RASTREABILIDADE}\\
+    Certificado anterior e atual; número SAP; número do plano; empresa
+    contratada; responsável pela validação; histórico de alterações e
+    calibrações.};
+  \node[etapa, fill=fxVerde, below=of n3] (n4) {%
+    \textbf{4. ARQUIVO DE CERTIFICADOS PDF}\\
+    Repositório no software para anexar, armazenar, localizar e abrir os
+    certificados PDF vinculados ao instrumento e à respectiva calibração.};
+  \node[etapa, fill=fxVerde, below=of n4] (n5) {%
+    \textbf{5. LEITURA E EXTRAÇÃO DO PDF}\\
+    Leitura do PDF (texto/OCR quando digitalizado) e extração dos campos
+    identificáveis para conferência com o cadastro e os dados da calibração.};
+  \node[etapa, fill=fxAmarelo, below=of n5] (n6) {%
+    \textbf{6. COMPARAÇÃO AUTOMÁTICA PDF $\times$ SISTEMA}\\
+    Conferir todos os campos aplicáveis:\\
+    \textbullet~\textbf{Identificação e localização:} TAG, instrumento, área,
+    localização, equipamento e descrição.\\
+    \textbullet~\textbf{Características:} faixa, faixa de uso, unidade e
+    demais características técnicas.\\
+    \textbullet~\textbf{Gestão:} datas, periodicidade e informações de controle.\\
+    \textbullet~\textbf{Rastreabilidade:} número do certificado,
+    empresa/laboratório, identificação do serviço e vínculos.\\
+    \textbullet~\textbf{Resultados:} erro encontrado, erro máximo aceitável,
+    correção e demais resultados do certificado.};
+  \node[etapa, fill=fxAmarelo, below=of n6] (n7) {%
+    \textbf{7. RESULTADO DA CONFERÊNCIA}\\
+    Para cada campo: correspondente / divergente / não localizado / não
+    aplicável. Relatório com valor cadastrado, valor lido no PDF e diferença.};
+  \node[etapa, fill=fxAzul, below=of n7] (n8) {%
+    \textbf{8. DECISÃO DO RESPONSÁVEL}\\
+    Analisa as divergências, confirma os dados extraídos e decide se o
+    certificado pode seguir para validação/aprovação.};
+  \node[etapa, fill=fxVerde, below=of n8] (n9) {%
+    \textbf{9. APROVAÇÃO OU PENDÊNCIA}\\
+    Sem divergências: seguir para aprovação.\\
+    Com divergências: bloquear a aprovação automática e abrir pendência para
+    correção ou justificativa documentada.};
+
+  \foreach \a/\b in {n1/n2,n2/n3,n3/n4,n4/n5,n5/n6,n6/n7,n7/n8,n8/n9}
+    \draw[seta] (\a) -- (\b);
+
+  % --- Módulos de apoio ---
+  \node[apoio, fill=fxSalmao, right=of n6.north east, anchor=north west] (td) {%
+    \textbf{TRATAMENTO DE DIVERGÊNCIAS}\\
+    Exibir o campo divergente e a evidência no PDF; corrigir o cadastro,
+    substituir o PDF ou registrar aceite justificado, com usuário, data e
+    motivo. Sem sobrescrever o original sem trilha de auditoria.};
+  \node[apoio, right=of n7.north east, anchor=north west] (ch) {%
+    \textbf{CONSULTA E HISTÓRICO}\\
+    Ficha do instrumento; certificados anexados; calibrações anteriores;
+    alterações; responsável pela validação; histórico de pendências.};
+  \node[apoio, right=of n9.north east, anchor=north west] (pp) {%
+    \textbf{PAINEL DE PERIODICIDADE}\\
+    Filtro anual/semestral, mês e ano; contagem de vencimentos; status em dia,
+    a vencer, vencido ou em calibração.};
+
+  \draw[seta] (n6.east) -- (n6.east -| td.west);
+  \draw[seta] (n7.east) -- (n7.east -| ch.west);
+  \draw[seta] (n9.east) -- (n9.east -| pp.west);
+\end{tikzpicture}
