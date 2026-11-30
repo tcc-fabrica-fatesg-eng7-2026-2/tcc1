@@ -474,3 +474,22 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - `Integration Service`: **16/16** verdes (`32.2s`, incluindo `HardeningRestContractTest` e `IntegracaoControllerTest` validando `{data, meta}` + RFC 7807 `500` + RBAC `403` + CORS)
    - **Total monorepo:** **56/56 testes verdes** (`+15` novos testes de hardening), `0` falhas, `0` erros, `0` skips (`BUILD SUCCESS` em `02:14 min`), e `3/3` Docker Composes validados (confirmando *fail-fast* em `prod` sem credenciais).
 8. **Fechamento:** Todas as `22/22` tarefas marcadas `[X]` em `specs/006-hardening-arquitetural-producao/tasks.md` (**6/6 Specs concluídas**, `158/158` tarefas no total).
+
+
+---
+
+## Sessão 07 — 2026-11-30 — Auditoria de Completude Funcional e Especificação/Plano (`007-gateway-notificacoes-fechamento-fluxo`)
+
+### Objetivo da Etapa
+- Realizar auditoria de completude ponta a ponta frente ao Plano do TCC e à planilha `AN-NR-MAN-1001` após o push da Spec `006`, e elaborar a Spec `007` + Plano Técnico cobrindo os 5 itens práticos de fechamento do fluxo + expansão arquitetural com **API Gateway** (`api-gateway`) e **Notificações por E-mail/Mensageria Externa** (`notification-service`).
+
+### Ações Executadas
+1. Criação das branches `007-gateway-notificacoes-fechamento-fluxo` (`fabrica-backend`, via `.specify/scripts/bash/create-new-feature.sh --number 7`) e `docs/sdd-spec-007-gateway-notificacoes` (`tcc1`).
+2. Inspeção direta do `system-api-mock` confirmando:
+   - `GET /api/v1/calibracoes/{id}/certificado` exige autenticação Bearer do Metrika (justificando proxy autenticado no `integration-service`);
+   - `DELETE /api/v1/calibracoes/{id}` retorna `204 No Content` com exclusão lógica e recálculo do resumo do equipamento (viabilizando propagação idempotente de `CancelExternalCalibrationCommand`).
+3. Elaboração completa de `specs/007-gateway-notificacoes-fechamento-fluxo/`:
+   - `spec.md` (7 User Stories P1–P2, 6 Edge Cases, 18 Requisitos Funcionais `FR-001`–`FR-018`, 5 Entidades/Artefatos-Chave, 8 Critérios Mensuráveis `SC-001`–`SC-008`);
+   - `checklists/requirements.md` (16/16 PASS);
+   - `research.md`, `data-model.md`, `contracts/spec007-openapi.yaml`, `contracts/spec007-events.json`, `quickstart.md` e `plan.md`.
+4. Registro de `ADR-007-api-gateway-notificacoes-e-fechamento-fluxo.md` com proposta formal de emenda **Constitution `v1.1.0`** (`MINOR`) para aprovação humana antes da geração de tarefas e implementação.
