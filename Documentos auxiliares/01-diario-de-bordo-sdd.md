@@ -327,3 +327,23 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - **Cobertura de Campos com Restrições (`data-model.md`):** 31/31 campos das 4 entidades (`IntegracaoCalibracao`, `MapeamentoEquipamentoExterno`, `LogIntegracao`, `EventoProcessado`) explicitamente citados (**100%**).
    - **Cobertura de Contratos:** 4/4 endpoints REST e 6/6 eventos Kafka (4 produzidos + 2 consumidos) mapeados (**100%**).
    - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).
+
+
+---
+
+## Sessão 04 (Conclusão) — 2026-11-30 — Implementação TDD (`/speckit-implement`) da `004-integracao-terceirizada` e Fechamento do Monorepo (4/4 Specs)
+
+### Execução e Evidências Empíricas
+1. **Setup e Foundational (`T001`–`T011`):**
+   - Quarto módulo `integration-service` registrado no POM pai multi-módulo (`Spring Boot 3.2.0`, `Java 21`, porta `8084`, banco isolado `integration_db`).
+   - Implementadas 4 entidades JPA (`IntegracaoCalibracao`, `MapeamentoEquipamentoExterno`, `LogIntegracao`, `EventoProcessado`), 4 repositórios, segurança JWT stateless + multi-filial + RFC 7807, infraestrutura Kafka produtor/consumidor e `FakeMetrikaServer` HTTP embarcado (`com.sun.net.httpserver.HttpServer` nativo do JDK 21).
+2. **Ciclo TDD — RED → GREEN:**
+   - **RED (`mvn -pl integration-service test -B`):** `29` classes de produção fundacionais + `6` classes de teste compiladas com `0` erros; `Tests run: 7, Failures: 1, Errors: 5, Skipped: 0` (`1/7` verde — `HealthControllerTest` — e `6` testes das `US1`–`US4` falhando conforme esperado antes da implementação).
+   - **Implementação (`T013`–`T022`):** `MetrikaApiClient` (cache thread-safe de token Bearer, reautenticação transparente em `401`, retries com backoff em `503`/timeout, resolução/cadastro automático de equipamento pela TAG, abertura com `Idempotency-Key` e sanitização de segredos), `CalibrationBookingService` (idempotência + `BookingSucceeded`/`BookingFailed` + `BookingDeadLetter` na DLQ + reenvio pós-falha), `CertificatePollingService` (`@Scheduled` + sob demanda com isolamento transacional por item via `TransactionTemplate`, guarda para `situacao=99` sem certificado e emissão única de `CertificateCollected`), `IntegracaoQueryService` + `IntegracaoController` (observabilidade multi-filial + sincronização manual), `ErpAuditService` (`ERP_EXPORT_AUDIT` idempotente) e `SchedulingCommandsConsumer`.
+   - **GREEN (`mvn test -B` completo nos 4 microserviços do monorepo):**
+     - `IAM Service`: **13/13** verdes (`24.1s`)
+     - `Equipment Service`: **8/8** verdes (`21.4s`)
+     - `Scheduling Service`: **5/5** verdes (`21.2s`)
+     - `Integration Service`: **7/7** verdes (`26.9s`, incluindo `MetrikaApiClientTest` HTTP real, `HealthControllerTest`, `IntegracaoControllerTest` e `IntegrationSagaEndToEndTest` com `@EmbeddedKafka` + `FakeMetrikaServer`)
+     - **Total monorepo:** **33/33 testes verdes** na **1ª tentativa GREEN**, `0` erros de compilação, `0` falhas, `0` skips e `0` retrabalhos arquiteturais pós-codificação (**BUILD SUCCESS** em `01:34 min`).
+3. **Fechamento:** Todas as `24/24` tarefas marcadas `[X]` em `specs/004-integracao-terceirizada/tasks.md`, concluindo **4/4 Specs SDD** (`113/113` tarefas no total).
