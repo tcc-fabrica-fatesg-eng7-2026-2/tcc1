@@ -1,0 +1,52 @@
+% Figura 3: Fluxo da Saga de Calibração, Cancelamento e Validação Metrológica
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    sagastep/.style={rectangle, rounded corners=4pt, draw=black!75, thick, fill=blue!9,
+                     text width=3.1cm, align=center, minimum height=1.25cm, font=\sffamily\scriptsize\bfseries},
+    decision/.style={diamond, aspect=1.8, draw=orange!80!black, thick, fill=orange!12,
+                     text width=1.9cm, align=center, inner sep=1pt, font=\sffamily\scriptsize\bfseries},
+    ok/.style={rectangle, rounded corners=4pt, draw=green!60!black, thick, fill=green!12,
+               text width=3.1cm, align=center, minimum height=1.15cm, font=\sffamily\scriptsize\bfseries},
+    err/.style={rectangle, rounded corners=4pt, draw=red!70!black, thick, fill=red!10,
+                text width=3.1cm, align=center, minimum height=1.15cm, font=\sffamily\scriptsize\bfseries},
+    notif/.style={rectangle, rounded corners=4pt, draw=purple!70!black, thick, fill=purple!10,
+                  text width=3.1cm, align=center, minimum height=1.15cm, font=\sffamily\scriptsize\bfseries},
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
+]
+    % Linha 1 (y = 0): Detecção -> Agendamento -> ACL Metrika -> Polling + PDF
+    \node[sagastep] (mon)  at (0, 0)    {1. Monitor de Prazos\\{\normalfont\tiny Parâmetro dinâmico filial\\Emite \texttt{CalibrationDueDetected}}};
+    \node[sagastep] (ag)   at (4.3, 0)  {2. Agendamento\\{\normalfont\tiny Auto ou Aprovação Manual\\Outbox \texttt{BookExternal...}}};
+    \node[sagastep] (acl)  at (8.9, 0)  {3. ACL Metrika\\{\normalfont\tiny \texttt{POST /calibracoes}\\(\texttt{Idempotency-Key} + Retry)}};
+    \node[sagastep] (poll) at (13.6, 0) {4. Polling + PDF\\{\normalfont\tiny \texttt{situacao=99} + certificado\\Emite \texttt{CertificateCollected}}};
+
+    % Linha 2 (y = -2.7): Notificações | Cancelamento | APROVADO | Parecer Técnico?
+    \node[notif]    (not)  at (0, -2.7)    {\texttt{notification-service}\\{\normalfont\tiny SMTP (Mailpit) + Webhook\\e \texttt{ERP\_EXPORT\_AUDIT}}};
+    \node[err]      (canc) at (4.3, -2.7)  {Cancelamento\\{\normalfont\tiny Outbox \texttt{CancelExternal...}\\Metrika \texttt{DELETE} $\rightarrow$ \texttt{CANCELADA}}};
+    \node[ok]       (apr)  at (8.9, -2.7)  {\texttt{APROVADO}\\{\normalfont\tiny Avança \texttt{dataProximaCalib.}\\Emite \texttt{CalibrationConcluded}}};
+    \node[decision] (val)  at (13.6, -2.7) {Parecer\\Técnico?};
+
+    % Linha 3 (y = -5.1): REPROVADO
+    \node[err]      (rep)  at (13.6, -5.1) {\texttt{REPROVADO}\\{\normalfont\tiny Mantém alerta no painel\\Corretiva se \texttt{reagendar=true}}};
+
+    % Setas principais (Linha 1)
+    \draw[arrow] (mon) -- (ag);
+    \draw[arrow] (ag) -- node[above, font=\sffamily\tiny] {Kafka} (acl);
+    \draw[arrow] (acl) -- node[above, font=\sffamily\tiny] {\texttt{BookingSucceeded}} (poll);
+    \draw[arrow] (poll) -- node[right, font=\sffamily\tiny] {Sem avançar data} (val);
+
+    % Decisão do parecer técnico
+    \draw[arrow, draw=green!60!black] (val) -- node[above, font=\sffamily\tiny\bfseries] {Sim} (apr);
+    \draw[arrow, draw=red!70!black]   (val) -- node[right, font=\sffamily\tiny\bfseries] {Não} (rep);
+
+    % Cancelamento -> ACL Metrika (por baixo da linha 1, sem cruzar nós)
+    \draw[arrow, dashed, draw=red!70!black] (ag) -- node[right, font=\sffamily\tiny] {Cancelar} (canc);
+    \draw[arrow, dashed, draw=red!70!black] (canc.north east) -- ++(0.65,0.45) -- node[above, font=\sffamily\tiny] {Cessa polling} (acl.south west);
+
+    % Eventos para notification-service (por baixo, limpo)
+    \draw[arrow, dashed, draw=purple!70!black] (mon) -- node[right, font=\sffamily\tiny] {Alerta venc.} (not);
+    \draw[arrow, draw=purple!70!black] (apr.south) -- ++(0,-0.65) -| node[pos=0.25, below, font=\sffamily\tiny] {\texttt{CalibrationConcluded}} (not.south);
+
+    % Reprovação -> Novo agendamento corretivo (passando pelo corredor inferior y=-5.1 até x=4.3)
+    \draw[arrow, dashed, draw=red!70!black] (rep.west) -- ++(-6.4,0) node[midway, below, font=\sffamily\tiny] {Corretiva: novo \texttt{PENDENTE\_APROVACAO}} -| (ag.south west);
+\end{tikzpicture}%
+}

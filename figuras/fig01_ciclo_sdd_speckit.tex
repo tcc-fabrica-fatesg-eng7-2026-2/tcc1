@@ -1,0 +1,67 @@
+% Figura 1: Ciclo SDD com GitHub Spec Kit e Portões de Governança
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.55cm and 0.45cm,
+    phase/.style={
+        rectangle, rounded corners=4pt, draw=black!75, thick,
+        fill=blue!8, text width=2.15cm, align=center,
+        minimum height=1.15cm, font=\sffamily\footnotesize\bfseries
+    },
+    gate/.style={
+        diamond, aspect=1.7, draw=orange!75!black, thick,
+        fill=orange!12, text width=1.45cm, align=center,
+        inner sep=1pt, font=\sffamily\scriptsize\bfseries
+    },
+    artifact/.style={
+        rectangle, draw=black!55, dashed, fill=gray!8,
+        text width=2.2cm, align=center, minimum height=0.8cm,
+        font=\sffamily\scriptsize
+    },
+    arrow/.style={-{Stealth[length=2.4mm]}, thick, draw=black!75}
+]
+    % Linha principal do fluxo SDD
+    \node[phase, fill=blue!16] (const) {1. Constitution\\{\normalfont\scriptsize(Governança)}};
+    \node[phase, right=of const] (spec) {2. Specify\\{\normalfont\scriptsize(O quê — agnóstico)}};
+    \node[phase, right=of spec] (plan) {3. Plan\\{\normalfont\scriptsize(Como + Contratos)}};
+    \node[phase, right=of plan] (tasks) {4. Tasks\\{\normalfont\scriptsize(Fases TDD)}};
+    \node[phase, right=of tasks] (analyze) {5. Analyze\\{\normalfont\scriptsize(Consistência)}};
+    \node[phase, fill=green!14, right=of analyze] (impl) {6. Implement\\{\normalfont\scriptsize(Red-Green-Refactor)}};
+
+    % Artefatos abaixo de cada fase
+    \node[artifact, below=0.7cm of const] (a1) {\texttt{constitution.md}\\(Scope Guard)};
+    \node[artifact, below=0.7cm of spec] (a2) {\texttt{spec.md}\\+ Checklist 16/16};
+    \node[artifact, below=0.7cm of plan] (a3) {\texttt{plan.md}, \texttt{data-model}\\OpenAPI / JSON};
+    \node[artifact, below=0.7cm of tasks] (a4) {\texttt{tasks.md}\\(\texttt{T001..TNNN})};
+    \node[artifact, below=0.7cm of analyze] (a5) {Cobertura 100\%\\0 issues críticos};
+    \node[artifact, below=0.7cm of impl] (a6) {Código + Testes\\+ \texttt{tcc1/ADRs}};
+
+    % Portão humano superior
+    \node[rectangle, rounded corners=3pt, draw=orange!80!black, thick, fill=orange!10,
+          text width=14.6cm, align=center, minimum height=0.65cm,
+          font=\sffamily\scriptsize\bfseries, above=0.65cm of $(spec.north)!0.5!(analyze.north)$] (human)
+          {Portões de Revisão Humana (\textit{Human-in-the-Loop}) + Registro Contínuo em ADRs e Diário de Bordo (\texttt{tcc1})};
+
+    % Setas principais
+    \draw[arrow] (const) -- (spec);
+    \draw[arrow] (spec) -- (plan);
+    \draw[arrow] (plan) -- (tasks);
+    \draw[arrow] (tasks) -- (analyze);
+    \draw[arrow] (analyze) -- (impl);
+
+    % Conexões com artefatos
+    \foreach \p/\a in {const/a1, spec/a2, plan/a3, tasks/a4, analyze/a5, impl/a6} {
+        \draw[-{Stealth[length=2mm]}, draw=black!55] (\p) -- (\a);
+    }
+
+    % Conexões com portão humano
+    \foreach \p in {const, spec, plan, analyze, impl} {
+        \draw[<->, dashed, draw=orange!75!black] (\p.north) -- (\p.north |- human.south);
+    }
+
+    % Loop iterativo entre Specs 001..007
+    \draw[arrow, rounded corners=6pt, draw=blue!65!black]
+        (a6.south) -- ++(0,-0.45) -| node[pos=0.25, below, font=\sffamily\scriptsize\itshape]
+        {Iteração incremental por Especificação (\texttt{Specs 001} a \texttt{007}) + Emenda controlada (\texttt{v1.1.0})}
+        (a2.south);
+\end{tikzpicture}%
+}
