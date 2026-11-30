@@ -241,3 +241,18 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
 - **Unicidade de agendamento aberto por instrumento:** impede duplicidade nas execuções diárias/sob demanda do scheduler.
 - **Idempotência de eventos via `EventoProcessado`:** protege contra reentrega de eventos Kafka (`BookingSucceeded`, `BookingFailed`, `CertificateCollected` e snapshots CQRS).
 - **Imutabilidade de parecer técnico final:** após `APROVADO` ou `REPROVADO`, o certificado não pode ser revalidado, preservando integridade para auditorias industriais.
+
+
+---
+
+## Sessão 03 (Continuação) — 2026-11-29 — Planejamento Técnico (`/speckit-plan`) da `003-agendamento-certificados`
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/setup-plan.sh --json` na branch `003-agendamento-certificados`.
+2. **Phase 0 (`research.md`):** definidas 5 decisões técnicas:
+   - Novo módulo `scheduling-service` (porta `8083`, `scheduling_db`) adicionado ao POM pai;
+   - Consumidores Kafka desacoplados via `StringDeserializer` + `ObjectMapper` (sem biblioteca Java compartilhada) com idempotência transacional na tabela `eventos_processados`;
+   - Máquina de estados oficial (`StatusAgendamento` com 8 estados) e compensação (`FALHA_INTEGRACAO` → `reenviar`);
+   - Monitoramento via `@Scheduled` + disparo sob demanda (`POST /api/v1/monitoramento/executar`);
+   - Encadeamento automático de `numeroCertificadoAnterior`, recálculo de `dataProximaCalibracao` e validação técnica imutável disparando `CalibrationConcluded`.
+3. **Phase 1 (Design & Contratos):** gerados e validados `data-model.md`, `contracts/scheduling-openapi.yaml` (OpenAPI 3.1.0, 11 paths `/api/v1`), `contracts/scheduling-events.json` (JSON Schema Draft 2020-12 para os 5 eventos da Saga — que também fixa o contrato da Spec `004`), `quickstart.md` e `plan.md` (*Constitution Check* pré e pós-design **APROVADO**).
