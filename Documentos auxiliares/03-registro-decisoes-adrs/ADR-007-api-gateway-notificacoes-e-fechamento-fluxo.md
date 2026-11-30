@@ -1,6 +1,6 @@
 # ADR-007: Expansão da Topologia (API Gateway + Notification Service) e Fechamento Funcional do Fluxo de Calibração
 
-- **Status:** Proposto (aguardando aprovação humana da Spec `007` e da emenda `Constitution v1.1.0`)
+- **Status:** Aceito (aprovado junto com a Spec `007` e emenda `Constitution v1.1.0`)
 - **Data:** 2026-11-30
 - **Contexto:** Auditoria de completude funcional ponta a ponta realizada após o encerramento da Spec `006`, somada à solicitação do time de incluir API Gateway unificado e notificações por e-mail/mensageria externa.
 - **Spec Associada:** `fabrica-backend/specs/007-gateway-notificacoes-fechamento-fluxo/`

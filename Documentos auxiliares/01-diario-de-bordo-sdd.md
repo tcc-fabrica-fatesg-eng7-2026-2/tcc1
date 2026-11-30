@@ -493,3 +493,17 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - `checklists/requirements.md` (16/16 PASS);
    - `research.md`, `data-model.md`, `contracts/spec007-openapi.yaml`, `contracts/spec007-events.json`, `quickstart.md` e `plan.md`.
 4. Registro de `ADR-007-api-gateway-notificacoes-e-fechamento-fluxo.md` com proposta formal de emenda **Constitution `v1.1.0`** (`MINOR`) para aprovação humana antes da geração de tarefas e implementação.
+
+
+---
+
+## Sessão 07 (Continuação) — 2026-11-30 — Emenda `Constitution v1.1.0`, Tarefas (`/speckit-tasks`) e Análise (`/speckit-analyze`) da `007-gateway-notificacoes-fechamento-fluxo`
+
+### Ações Executadas
+1. Após revisão e aprovação humana da Spec `007`, Plano Técnico e `ADR-007`, aplicou-se formalmente a emenda `MINOR` **Constitution `v1.1.0`** em `.specify/memory/constitution.md` (expandindo o Princípio II e o escopo para `api-gateway` stateless + `notification-service` com `notification_db` isolado) e atualizou-se `ADR-007` para status `Aceito`.
+2. Execução de `.specify/scripts/bash/setup-tasks.sh --json` e geração de `specs/007-gateway-notificacoes-fechamento-fluxo/tasks.md` com **28 tarefas** (`T001`–`T028`) organizadas em **9 fases** sob TDD estrito.
+3. Execução de `/speckit-analyze` (verificação automatizada de consistência cruzada):
+   - **Cobertura de Requisitos (`FR-001`–`FR-018`):** 18/18 (**100%**).
+   - **Cobertura de User Stories (`US1`–`US7`):** 7/7 (**100%**).
+   - **Cobertura de Artefatos, Entidades, Endpoints e Eventos Críticos:** 30/30 (**100%**).
+   - **Alinhamento com `Constitution v1.1.0`:** 7/7 princípios **PASS** (`0` issues críticos/altos).
