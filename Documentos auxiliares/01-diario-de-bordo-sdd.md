@@ -403,3 +403,10 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
      - `Integration Service`: **13/13** verdes (7 funcionais + 6 observabilidade)
      - **Total monorepo:** **41/41 testes verdes**, `0` falhas, `0` erros, `0` skips e `0` retrabalhos arquiteturais pós-codificação (**BUILD SUCCESS**).
 3. **Fechamento:** Todas as `23/23` tarefas marcadas `[X]` em `specs/005-observabilidade-otel-grafana/tasks.md` (**5/5 Specs concluídas**, `136/136` tarefas).
+
+### Teste Ao Vivo Ponta a Ponta (Containers Reais + 4 Microserviços)
+- Subidos em conjunto `docker-compose.yml` (`postgres:16-alpine` + `apache/kafka:3.7.0`) e `docker-compose.observability.dev.yml` (`otel-collector-contrib:0.114.0`, `tempo:2.6.1`, `prometheus:v2.55.1`, `loki:3.2.1`, `grafana:11.3.0`) + os 4 microserviços Spring Boot em execução simultânea (`8081`–`8084`).
+- **Ajustes detectados no teste ao vivo (corrigidos imediatamente em `dev` e `prod`):**
+  1. Em `prom/prometheus:v2.55.1`, a flag CLI do receptor OTLP é `--enable-feature=otlp-write-receiver` (em vez de `--web.enable-otlp-receiver`, exclusivo da `v3.0+`).
+  2. O `micrometer-registry-otlp` (1.12) exporta timers com sufixo `_milliseconds_*` (`http_server_requests_milliseconds_*` e `fabrica_integration_polling_cycles_milliseconds_*`); dashboards Grafana atualizados para as séries exatas.
+- **Evidência de Correlação Ponta a Ponta:** um único `trace_id` (`4b2d982d6c83a5b4cd242a147c06128f`) encadeou no Tempo 11 spans atravessando `scheduling-service` (HTTP `POST /api/v1/monitoramento/executar`) → Kafka (`scheduling.calibration.commands`) → `integration-service` → chamada HTTP externa ao Metrika (`STATUS_CODE_ERROR`) → Kafka (`integration.calibration.events` + `integration.calibration.dlq`) → compensação no `scheduling-service`; no Prometheus, todas as métricas HTTP/JVM e customizadas (`fabrica_*`) foram ingeridas; no Loki, **100% dos registros foram `ERROR` (`0` `DEBUG`/`INFO`/`WARN`, `0` vazamentos de segredo)** correlacionados ao mesmo `trace_id`.
