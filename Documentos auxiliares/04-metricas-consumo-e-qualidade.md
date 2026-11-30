@@ -32,6 +32,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 | 2026-11-30 | `005-observabilidade-otel-grafana` | `implement` | Gemini (Antigravity) | 1 | *(preencher do painel)* | Instrumentação OTel/Micrometer/Logback `ERROR`-only nos 4 serviços + `docker-compose.observability.{dev,prod}.yml` + `infra/observability/{dev,prod,grafana}/*` + 6 classes de teste, `tasks.md` (23/23 `[X]`) | 0 *(zero novas ambiguidades na codificação)* | 0 | **41 / 41** monorepo *(13 iam + 8 equipment + 7 scheduling + 13 integration)* | 3 Docker Composes validados (`dev` e `prod` com recusa sem credenciais); 100% dos 41 testes verdes |
 | 2026-11-30 | `006-hardening-arquitetural-producao` | `specify` + `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/006-hardening-arquitetural-producao/` (`spec.md`, `checklists/requirements.md`, `research.md`, `data-model.md`, `contracts/hardening-contracts.yaml`, `quickstart.md`, `plan.md`) + `ADR-006` | 10 *(pontos P0/P1/P2 da revisão sênior convertidos em requisitos formais antes da refatoração)* | 0 | N/A *(aprovado em revisão humana)* | Hardening de produção: Flyway, Outbox, DLT, ShedLock, sem N+1, `fabrica-platform-common`, Dockerfiles e CI |
 | 2026-11-30 | `006-hardening-arquitetural-producao` | `tasks` + `analyze` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/006-hardening-arquitetural-producao/tasks.md` (22 tarefas em 6 fases TDD) + relatório `/speckit-analyze` | 0 *(cobertura 100%: 16/16 FRs, 14/14 campos Outbox/ShedLock, 11/11 itens críticos, 0 issues)* | 0 | N/A *(pré-implementação)* | Pronto para `/speckit-implement` |
+| 2026-11-30 | `006-hardening-arquitetural-producao` | `implement` | Gemini (Antigravity) | 1 | *(preencher do painel)* | Novo módulo `fabrica-platform-common`, Flyway `V1__init.sql` (4 serviços), SQL + batch sem `N+1`, Transactional Outbox + DLT + ordem CQRS, CORS/RBAC/ShedLock, `application-prod.yml` (4 serviços), 4 `Dockerfile` non-root, `.github/workflows/ci.yml`, 5 novas suítes de teste, `tasks.md` (22/22 `[X]`) | 0 *(1 bug de implementação em `SnapshotSyncService` capturado imediatamente pela suíte de integração Kafka antes do commit)* | 0 | **56 / 56** monorepo *(4 common + 13 iam + 8 equipment + 15 scheduling + 16 integration)* | Todos os 10 pontos P0/P1/P2 da revisão sênior resolvidos; `BUILD SUCCESS` em `02:14 min` + 3 Composes validados |
 
 ---
 
@@ -49,9 +50,9 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 ## 3. Indicadores Consolidados (Atualizar ao Final de Cada Spec)
 
-- **Total de Specs concluídas:** `5 / 6` (`001`–`005` integradas na `main`; `006-hardening-arquitetural-producao` em revisão de `spec` + `plan`)
-- **Total de ADRs registrados:** `6` (`ADR-001` a `ADR-006`)
+- **Total de Specs concluídas:** `6 / 6` (`001`–`005` integradas na `main`; `006-hardening-arquitetural-producao` concluída e pronta para PR)
+- **Total de ADRs registrados:** `6` (`ADR-001` a `ADR-006`, todos `Aceito`)
 - **Total de ambiguidades resolvidas antes do código:** `38`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
-- **Total de tarefas SDD executadas:** `136 / 136` (`34` + `29` + `26` + `24` + `23`)
-- **Total de testes automatizados passando no monorepo:** `41 / 41` (`13` `iam-service` + `8` `equipment-service` + `7` `scheduling-service` + `13` `integration-service`, `0` falhas, `0` skips)
+- **Total de tarefas SDD executadas:** `158 / 158` (`34` + `29` + `26` + `24` + `23` + `22`)
+- **Total de testes automatizados passando no monorepo:** `56 / 56` (`4` `fabrica-platform-common` + `13` `iam-service` + `8` `equipment-service` + `15` `scheduling-service` + `16` `integration-service`, `0` falhas, `0` erros, `0` skips)
