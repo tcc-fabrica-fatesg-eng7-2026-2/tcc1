@@ -177,3 +177,18 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
 1. Criação da branch `002-cadastros-equipamentos` a partir de `001-iam-instrumentadores`.
 2. Atualização de `.specify/feature.json` e resolução do `spec-template`.
 3. Redação de `specs/002-cadastros-equipamentos/spec.md` (4 User Stories P1–P2, 6 Edge Cases, 16 Requisitos Funcionais `FR-001` a `FR-016`, 5 Entidades-Chave, 5 Critérios Mensuráveis `SC-001` a `SC-005`) e validação 16/16 em `checklists/requirements.md`.
+
+
+---
+
+## Sessão 02 (Continuação) — 2026-11-29 — Planejamento Técnico (`/speckit-plan`) da `002-cadastros-equipamentos`
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/setup-plan.sh --json` na branch `002-cadastros-equipamentos`.
+2. **Phase 0 (`research.md`):** definidas 5 decisões técnicas:
+   - Migração de `equipment-service/pom.xml` para o POM pai multi-módulo (`Spring Boot 3.2.0`, `Java 21`);
+   - Segurança JWT stateless (`JwtTokenValidator` + `JwtAuthenticationFilter` compartilhando `jwt.secret` sem acoplamento ao `iam_db`);
+   - Normalização de CNPJ (14 dígitos, unicidade global), unicidade por filial de `Departamento.nome` e `Instrumento.tag`, e bloqueio referencial (`409`) na inativação lógica;
+   - Substituição do tópico legado `instrument-created-topic` pelos 4 tópicos CQRS (`equipment.instrument.events`, `equipment.department.events`, `equipment.vendor.events`, `equipment.tenant.events`) com publicação `AFTER_COMMIT` para **todos** os instrumentos;
+   - Evolução de `Parametro*` com seed padrão (`DIAS_ANTECEDENCIA_AVISO = 30`, `TIPO_CERTIFICADO_PADRAO = Rastreado`) e precedência filial → global.
+3. **Phase 1 (Design & Contratos):** gerados e validados `data-model.md`, `contracts/equipment-openapi.yaml` (OpenAPI 3.1.0, 11 paths sob `/api/v1`), `contracts/equipment-events.json` (JSON Schema Draft 2020-12 para 12 tipos de evento), `quickstart.md` e `plan.md` com *Constitution Check* pré e pós-design **APROVADO**.
