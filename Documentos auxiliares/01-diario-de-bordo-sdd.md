@@ -222,3 +222,22 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
      - `Equipment Service`: **8/8** suítes de testes passando (`0` falhas, `0` erros, `0` skips), incluindo `@EmbeddedKafka` validando publicação nos 4 tópicos (`equipment.tenant.events`, `equipment.department.events`, `equipment.vendor.events`, `equipment.instrument.events`) inclusive para instrumentos de agendamento **manual**.
      - **Total monorepo:** `21/21` verdes na primeira passagem GREEN (**BUILD SUCCESS** em 53s), **0 erros de compilação** e **0 retrabalhos pós-codificação**.
 3. **Fechamento:** Todas as 29 tarefas marcadas `[X]` em `specs/002-cadastros-equipamentos/tasks.md`.
+
+
+---
+
+## Sessão 03 — 2026-11-29 — Especificação (`/speckit-specify`) da `003-agendamento-certificados`
+
+### Objetivo da Etapa
+- Executar `/speckit-specify` para o terceiro Bounded Context (`scheduling-service`): snapshots CQRS, painel de vencimentos, rotina de monitoramento de prazos, aprovação manual/automática, orquestração da Saga de calibração, recepção e validação técnica de certificados metrológicos e publicação de `CalibrationConcluded`.
+
+### Ações Executadas
+1. Criação da branch `003-agendamento-certificados` a partir de `002-cadastros-equipamentos`.
+2. Atualização de `.specify/feature.json` e resolução do `spec-template`.
+3. Redação de `specs/003-agendamento-certificados/spec.md` (4 User Stories P1–P2, 6 Edge Cases, 16 Requisitos Funcionais `FR-001`–`FR-016`, 5 Entidades-Chave e 5 Critérios Mensuráveis `SC-001`–`SC-005`) e validação 16/16 em `checklists/requirements.md`.
+
+### Regras Críticas Clarificadas Pré-Código (Evidência SDD)
+- **Fallback seguro para instrumento automático sem terceirizada padrão:** em vez de falhar silenciosamente ou enviar comando incompleto à integração, cai automaticamente para `PENDENTE_APROVACAO`.
+- **Unicidade de agendamento aberto por instrumento:** impede duplicidade nas execuções diárias/sob demanda do scheduler.
+- **Idempotência de eventos via `EventoProcessado`:** protege contra reentrega de eventos Kafka (`BookingSucceeded`, `BookingFailed`, `CertificateCollected` e snapshots CQRS).
+- **Imutabilidade de parecer técnico final:** após `APROVADO` ou `REPROVADO`, o certificado não pode ser revalidado, preservando integridade para auditorias industriais.

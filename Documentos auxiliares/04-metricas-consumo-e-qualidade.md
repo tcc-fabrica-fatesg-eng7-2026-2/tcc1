@@ -19,7 +19,8 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 | 2026-11-29 | `002-cadastros-equipamentos` | `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `plan.md`, `research.md`, `data-model.md`, `contracts/equipment-openapi.yaml` (11 paths), `contracts/equipment-events.json` (12 eventos), `quickstart.md` | 0 *(alinhado integralmente ao padrão da Spec 001)* | 0 | N/A *(fase de planejamento)* | Constitution Check aprovado pré e pós-design; contratos OpenAPI 3.1 e JSON Schema validados |
 | 2026-11-29 | `002-cadastros-equipamentos` | `tasks` + `analyze` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/002-cadastros-equipamentos/tasks.md` (29 tarefas em 7 fases TDD) + relatório `/speckit-analyze` | 0 *(cobertura 100%: 16/16 FRs, 100% campos do data-model, 0 issues)* | 0 | N/A *(pré-implementação)* | Pronto para `/speckit-implement` |
 | 2026-11-29 | `002-cadastros-equipamentos` | `implement` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `equipment-service` completo (7 entidades, 7 repos, 15 DTOs, 5 services, 6 controllers, JWT stateless, RFC 7807, Kafka 4 tópicos, 8 suítes de teste), `tasks.md` (29/29 `[X]`) | 1 *(conflito de bean com `messaging/KafkaProducerConfig` legado removido na limpeza)* | 0 | **21 / 21** monorepo *(8/8 equipment + 13/13 iam)* | `mvn test` completo no monorepo passou 100% na 1ª tentativa GREEN |
-| *(futura)* | `003-agendamento-certificados` | `specify` → `implement` | — | — | — | — | — | — | — | Snapshots CQRS, Scheduler, Certificados, Saga |
+| 2026-11-29 | `003-agendamento-certificados` | `specify` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/003-agendamento-certificados/spec.md` (16 FRs, 4 USs, 5 SCs), `checklists/requirements.md` (16/16 OK) | 4 *(fallback sem terceirizada padrão, unicidade de agendamento aberto, idempotência via EventoProcessado, imutabilidade pós-validação)* | 0 | N/A *(fase de especificação)* | Spec 100% agnóstica de tecnologia cobrindo todas as colunas de calibração/certificado da `AN-NR-MAN-1001` |
+| *(próxima)* | `003-agendamento-certificados` | `plan` → `implement` | — | — | — | — | — | — | — | Aguardando revisão da spec 003 |
 | *(futura)* | `004-integracao-terceirizada` | `specify` → `implement` | — | — | — | — | — | — | — | ACL REST/JWT + Polling no Metrika (`system-api-mock`) |
 
 ---
@@ -40,5 +41,5 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 - **Total de Specs concluídas:** `2 / 4` (`001-iam-instrumentadores` e `002-cadastros-equipamentos` concluídas)
 - **Total de ADRs registrados:** `4`
-- **Total de ambiguidades resolvidas antes do código:** `18`
+- **Total de ambiguidades resolvidas antes do código:** `22`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
