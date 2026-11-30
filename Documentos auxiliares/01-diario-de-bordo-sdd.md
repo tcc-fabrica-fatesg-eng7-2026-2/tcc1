@@ -101,3 +101,27 @@ Durante a pesquisa brownfield da Phase 0, o processo estruturado do `/speckit-pl
 1. O `SecurityConfig` anterior exigia autenticação para rotas fora de `/api/auth/*`, mas **não possuía filtro de validação JWT (`JwtAuthenticationFilter`)**, o que impediria qualquer rota autenticada de funcionar.
 2. O `JwtService` anterior não diferenciava *access token* de *refresh token*, permitindo uso indevido de um no lugar do outro.
 3. O `DataSeeder` anterior criava a senha `"admin"` (5 caracteres), violando a política mínima de 6 caracteres especificada no `FR-003`.
+
+
+---
+
+## Sessão 01 (Continuação 3) — 2026-11-29 — Geração de Tarefas (`/speckit-tasks`) e Análise de Consistência (`/speckit-analyze`) da `001-iam-instrumentadores`
+
+### Objetivo da Etapa
+- Executar `/speckit-tasks` para decompor o plano técnico `001-iam-instrumentadores` em tarefas executáveis e ordenadas em TDD.
+- Executar `/speckit-analyze` (análise read-only de consistência cruzada entre `constitution.md`, `spec.md`, `plan.md`, `data-model.md`, `contracts/` e `tasks.md`) antes da codificação.
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/check-prerequisites.sh --json` e `.specify/scripts/bash/setup-tasks.sh --json`.
+2. Geração de `specs/001-iam-instrumentadores/tasks.md` com **34 tarefas** (`T001` a `T034`) organizadas em **7 fases**:
+   - Phase 1 (Setup): 5 tarefas (`T001`–`T005`)
+   - Phase 2 (Foundational): 7 tarefas (`T006`–`T012`)
+   - Phase 3 (`US1` — P1 MVP): 5 tarefas (`T013`–`T017`)
+   - Phase 4 (`US2` — P1): 5 tarefas (`T018`–`T022`)
+   - Phase 5 (`US3` — P2): 4 tarefas (`T023`–`T026`)
+   - Phase 6 (`US4` — P3): 4 tarefas (`T027`–`T030`)
+   - Phase 7 (Polish & TCC): 4 tarefas (`T031`–`T034`)
+3. Execução de `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` e validação cruzada (`/speckit-analyze`):
+   - **Cobertura de Requisitos Funcionais:** 18/18 (`FR-001` a `FR-018` — **100%**).
+   - **Cobertura de Campos com Restrições (`data-model.md`):** 12/12 campos de `Instrumentador` explicitamente citados e consistentes (**100%**).
+   - **Alinhamento com a Constitution (`v1.0.0`):** 0 violações críticas, 0 violações altas, 0 ambiguidades residuais.
