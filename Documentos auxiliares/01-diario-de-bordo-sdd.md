@@ -45,3 +45,28 @@ Registro cronológico das atividades realizadas no projeto de automação de cal
 ### Próximos Passos Planejados
 - Revisão final e commit do setup SpecKit + `constitution.md` na branch `sdd/speckit-setup` do `fabrica-backend`.
 - Execução do ciclo SDD (`/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks`) para a primeira especificação: `001-iam-instrumentadores` (ou ajuste estrutural do POM multi-módulo + Docker Compose como base).
+
+
+---
+
+## Sessão 01 (Continuação) — 2026-11-29 — Commit da Constitution e Especificação `001-iam-instrumentadores`
+
+### Objetivo da Etapa
+- Finalizar a aprovação e o commit da `Constitution v1.0.0` na branch `sdd/speckit-setup` (`790f7b4`).
+- Executar o fluxo `/speckit-specify` para gerar a primeira especificação funcional do projeto: `001-iam-instrumentadores`.
+
+### Ações Executadas
+1. Remoção do bloco temporário de *Sync Impact Report* em `.specify/memory/constitution.md` (conforme protocolo `speckit-constitution`) e commit da infraestrutura SpecKit + Constitution na branch `sdd/speckit-setup` (`790f7b4`, 30 arquivos).
+2. Criação da branch dedicada `001-iam-instrumentadores` a partir de `sdd/speckit-setup`.
+3. Resolução do template oficial via `.specify/scripts/bash/resolve-template.sh spec-template --json` e registro do contexto ativo em `.specify/feature.json`.
+4. Redação de `specs/001-iam-instrumentadores/spec.md` estritamente agnóstica de tecnologia (4 User Stories priorizadas P1–P3, 5 Edge Cases, 18 Requisitos Funcionais `FR-001` a `FR-018`, 3 Entidades-Chave, 5 Critérios de Sucesso mensuráveis `SC-001` a `SC-005` e premissas de escopo).
+5. Validação da especificação via checklist oficial (`specs/001-iam-instrumentadores/checklists/requirements.md`), com aprovação integral nos 16 critérios de qualidade na primeira iteração.
+
+### Observações Metodológicas (SDD / SpecKit)
+- A exigência do `speckit-specify` de manter a especificação **livre de detalhes técnicos** (sem mencionar Java, Spring, JWT, Kafka ou HTTP) forçou a explicitação de regras de negócio que não estavam contempladas no `iam-service` pré-SpecKit:
+  - Inativação lógica obrigatória (preservação de rastreabilidade de auditoria de certificados);
+  - Proteção contra auto-inativação e contra inativação do último administrador ativo;
+  - Unicidade *case-insensitive* de login e e-mail + unicidade de matrícula funcional;
+  - Isolamento estrito por filial para administradores locais vs. administrador global;
+  - Publicação de eventos de ciclo de vida sem vazamento de credenciais para consumo pelo módulo de agendamentos.
+- Essas regras, descobertas na fase de especificação antes de qualquer edição em código, constituem evidência concreta de prevenção de ambiguidades e retrabalho pelo SDD.

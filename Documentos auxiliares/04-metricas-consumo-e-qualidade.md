@@ -11,7 +11,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 | Data | Spec / Escopo | Fase SDD | Modelo de IA | Turnos de Interação | Tokens (Painel/CLI) | Artefatos Gerados / Alterados | Ambiguidades Resolvidas Pré-Código | Retrabalhos Pós-Código | Testes (Passando / Total) | Observações |
 |---|---|---|---|---:|---:|---|---:|---:|---|---|
 | 2026-11-29 | `sdd/speckit-setup` | Diagnóstico + Setup + `constitution` | Gemini (Antigravity) | 5 | *(preencher do painel)* | `.specify/memory/constitution.md`, infra `.specify/` + `.agents/`, 9 docs em `tcc1/Documentos auxiliares/` | 5 *(branch baseline, topologia 4 serviços, stack 3.2+PG, polling vs webhook, escopo ERP v1)* | 0 | N/A *(fase de governança — Scope Guard)* | Detectou erro de chave `--integration agy` e 3 divergências arquiteturais antes de qualquer linha de código |
-| *(próxima)* | `001-iam-instrumentadores` | `specify` | — | — | — | — | — | — | — | Aguardando início |
+| 2026-11-29 | `001-iam-instrumentadores` | `specify` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/001-iam-instrumentadores/spec.md` (18 FRs, 4 USs, 5 SCs), `checklists/requirements.md` (16/16 OK), `.specify/feature.json` | 4 *(inativação lógica, proteção último admin, unicidade case-insensitive, nomenclatura perfis)* | 0 | N/A *(fase de especificação)* | Spec 100% agnóstica de tecnologia; todos os 16 itens do checklist aprovados na iteração 1 |
 | *(próxima)* | `001-iam-instrumentadores` | `plan` + `tasks` | — | — | — | — | — | — | — | Aguardando início |
 | *(próxima)* | `001-iam-instrumentadores` | `implement` | — | — | — | — | — | — | — | Aguardando início |
 | *(futura)* | `002-cadastros-equipamentos` | `specify` → `implement` | — | — | — | — | — | — | — | Departamentos/Áreas, Filiais, Terceirizadas, Instrumentos |
@@ -36,5 +36,5 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 - **Total de Specs concluídas:** `0 / 4` (Constitution `v1.0.0` concluída)
 - **Total de ADRs registrados:** `4`
-- **Total de ambiguidades resolvidas antes do código:** `5`
+- **Total de ambiguidades resolvidas antes do código:** `9`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
