@@ -347,3 +347,22 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
      - `Integration Service`: **7/7** verdes (`26.9s`, incluindo `MetrikaApiClientTest` HTTP real, `HealthControllerTest`, `IntegracaoControllerTest` e `IntegrationSagaEndToEndTest` com `@EmbeddedKafka` + `FakeMetrikaServer`)
      - **Total monorepo:** **33/33 testes verdes** na **1ª tentativa GREEN**, `0` erros de compilação, `0` falhas, `0` skips e `0` retrabalhos arquiteturais pós-codificação (**BUILD SUCCESS** em `01:34 min`).
 3. **Fechamento:** Todas as `24/24` tarefas marcadas `[X]` em `specs/004-integracao-terceirizada/tasks.md`, concluindo **4/4 Specs SDD** (`113/113` tarefas no total).
+
+
+---
+
+## Sessão 05 — 2026-11-30 — Especificação (`/speckit-specify`) e Planejamento (`/speckit-plan`) da `005-observabilidade-otel-grafana`
+
+### Objetivo da Etapa
+- Expandir o projeto com uma quinta especificação transversal (`005-observabilidade-otel-grafana`) para **observabilidade distribuída** (traces, métricas e logs inicialmente restritos a `ERROR` e `CRITICAL`/`FATAL`) utilizando **OpenTelemetry** e **Grafana LGTM Stack**, com **Docker Composes separados para desenvolvimento e produção**.
+
+### Ações Executadas
+1. Criação da branch `005-observabilidade-otel-grafana` via `.specify/scripts/bash/create-new-feature.sh` a partir de `004-integracao-terceirizada`.
+2. Redação de `specs/005-observabilidade-otel-grafana/spec.md` (4 User Stories P1, 6 Edge Cases, 15 Requisitos Funcionais `FR-001`–`FR-015`, 5 artefatos de telemetria e 6 Critérios Mensuráveis `SC-001`–`SC-006`) + checklist 16/16 PASS.
+3. Execução de `.specify/scripts/bash/setup-plan.sh --json` e elaboração de `research.md`, `data-model.md`, `contracts/observability-contracts.yaml`, `quickstart.md` e `plan.md` (*Constitution Check* 7/7 PASS).
+4. Registro formal da decisão em `ADR-005-observabilidade-opentelemetry-grafana-lgtm.md`.
+
+### Descobertas Técnicas Pré-Código (Evidência SDD)
+1. **Beans manuais de `KafkaTemplate`:** nos 4 microserviços, `KafkaConfig` define beans explícitos de `KafkaTemplate`; sem chamar `template.setObservationEnabled(true)`, a propriedade `spring.kafka.template.observation-enabled` sozinha não injeta o header W3C `traceparent` nas mensagens Kafka.
+2. **`RestClient` no `MetrikaApiClient`:** atualmente instancia `RestClient.builder()` diretamente; migrar para `RestClient.Builder` injetado pelo Spring Boot garante instrumentação automática de spans HTTP de saída ao Metrika.
+3. **Filtro duplo de logs e zero exposição de `/actuator/prometheus`:** uso de push OTLP (`micrometer-registry-otlp` + `opentelemetry-logback-appender-1.0`) combinado com `ThresholdFilter(ERROR)` no Logback + `filter/logs_error_only` no OTel Collector garante contenção de volume e reduz superfície de ataque em produção.

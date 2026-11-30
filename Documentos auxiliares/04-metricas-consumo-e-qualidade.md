@@ -27,6 +27,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 | 2026-11-30 | `004-integracao-terceirizada` | `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `plan.md`, `research.md`, `data-model.md`, `contracts/integration-openapi.yaml`, `contracts/integration-events.json`, `quickstart.md` | 0 *(contrato 100% compatível com Spec 003 e com `system-api-mock`)* | 0 | N/A *(fase de planejamento)* | Constitution Check aprovado nos 7/7 princípios (incluindo ACL, Retry, Reauth e DLQ) |
 | 2026-11-30 | `004-integracao-terceirizada` | `tasks` + `analyze` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/004-integracao-terceirizada/tasks.md` (24 tarefas em 6 fases TDD) + relatório `/speckit-analyze` | 0 *(cobertura 100%: 13/13 FRs, 31/31 campos do data-model, 4/4 paths, 6/6 eventos, 0 issues)* | 0 | N/A *(pré-implementação)* | Pronto para `/speckit-implement` |
 | 2026-11-30 | `004-integracao-terceirizada` | `implement` | Gemini (Antigravity) | 1 | *(preencher do painel)* | Novo módulo `integration-service` completo (38 arquivos Java produção + 6 classes de teste com `FakeMetrikaServer` HTTP real + `@EmbeddedKafka`), `tasks.md` (24/24 `[X]`) | 0 *(zero novas ambiguidades na codificação)* | 0 | **33 / 33** monorepo *(13 iam + 8 equipment + 5 scheduling + 7 integration)* | RED (1/7) → GREEN (7/7 + 33/33 monorepo em 01:34 min) na 1ª passagem sem erros de compilação |
+| 2026-11-30 | `005-observabilidade-otel-grafana` | `specify` + `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/005-observabilidade-otel-grafana/` (`spec.md`, `checklists/requirements.md`, `research.md`, `data-model.md`, `contracts/observability-contracts.yaml`, `quickstart.md`, `plan.md`) + `ADR-005` | 3 *(observation manual em KafkaTemplate, RestClient.Builder no MetrikaApiClient, defesa em profundidade ERROR-only + redaction)* | 0 | N/A *(aguardando revisão humana de spec e plan)* | Composes separados `dev` vs `prod` (100% sampling dev; tail-sampling + rede interna + creds obrigatórias prod) |
 
 ---
 
@@ -44,9 +45,9 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 ## 3. Indicadores Consolidados (Atualizar ao Final de Cada Spec)
 
-- **Total de Specs concluídas:** `4 / 4` (`001`, `002`, `003` e `004` concluídas — 100% do backend multi-serviço entregue)
-- **Total de ADRs registrados:** `4`
-- **Total de ambiguidades resolvidas antes do código:** `25`
+- **Total de Specs concluídas:** `4 / 5` (`001`–`004` concluídas; `005-observabilidade-otel-grafana` em fase de revisão de `spec` + `plan`)
+- **Total de ADRs registrados:** `5` (`ADR-001` a `ADR-005`)
+- **Total de ambiguidades resolvidas antes do código:** `28`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
 - **Total de tarefas SDD executadas:** `113 / 113` (`34` + `29` + `26` + `24`)
 - **Total de testes automatizados passando no monorepo:** `33 / 33` (`13` `iam-service` + `8` `equipment-service` + `5` `scheduling-service` + `7` `integration-service`, `0` falhas, `0` skips)
