@@ -507,3 +507,35 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - **Cobertura de User Stories (`US1`–`US7`):** 7/7 (**100%**).
    - **Cobertura de Artefatos, Entidades, Endpoints e Eventos Críticos:** 30/30 (**100%**).
    - **Alinhamento com `Constitution v1.1.0`:** 7/7 princípios **PASS** (`0` issues críticos/altos).
+
+
+---
+
+## Sessão 07 (Conclusão) — 2026-11-30 — Implementação TDD (`/speckit-implement`) da `007-gateway-notificacoes-fechamento-fluxo`
+
+### Execução e Evidências Empíricas
+1. **Governança Multi-Módulo & Infra (`T001`–`T003`, `T025`–`T026`):**
+   - POM pai atualizado para **7 módulos executáveis/biblioteca** (`fabrica-platform-common`, `iam-service`, `equipment-service`, `scheduling-service`, `integration-service`, `notification-service`, `api-gateway`), adicionando BOM `spring-cloud-dependencies:2023.0.3` e `poi-ooxml:5.2.5`.
+   - `infra/postgres/init-databases.sql` expandido para 5 bancos isolados (`+ notification_db`); criados `infra/metrika/Dockerfile` (Python 3.11-slim + FastAPI/Uvicorn) e `docker-compose.stack.yml` (PostgreSQL 5 DBs, Kafka KRaft, Mailpit `1025`/`8025`, `metrika-mock`, 5 microserviços e `api-gateway:8080` na rede `fabrica-net`), além da atualização dos 4 `Dockerfile` existentes e de `.github/workflows/ci.yml`.
+2. **Fechamento Funcional do Fluxo de Calibração (`US1`–`US4` e `US7`, `T004`–`T015`, `T023`–`T024`):**
+   - **`US1` (Proxy Autenticado de PDF):** `GET /api/v1/integracoes/{agendamentoId}/certificado/pdf` no `integration-service` validando JWT + `filialId`, baixando do Metrika com reauth `401` e retry `5xx`, gravando `LogIntegracao(PDF_DOWNLOADED)` e retornando `application/pdf`; campo `downloadPdfPath` adicionado ao `CertificadoResponse`.
+   - **`US2` (Cancelamento Propagado):** `AgendamentoService.cancelar` publica `CancelExternalCalibrationCommand` via Transactional Outbox quando o status anterior é `SOLICITACAO_ENVIADA` ou `AGENDADO_TERCEIRIZADA`; `integration-service` aciona `DELETE /api/v1/calibracoes/{id}` (tratando `204`/`404` como idempotente), marca `StatusIntegracao.CANCELADA` (cessando polling), registra `LogIntegracao(BOOKING_CANCELLED)` e publica `BookingCancelled`.
+   - **`US3` (Rigor Metrológico `APROVADO` vs `REPROVADO`):** `SagaOrchestratorService` deixou de avançar `dataProximaCalibracao` na coleta (`CertificateCollected`) e ignora `CertificateCollected` após `CANCELADO`; `CertificadoService.validar` avança `dataUltimaCalibracao`/`dataProximaCalibracao`/`ultimoNumeroCertificado` exclusivamente em `APROVADO` e, em `REPROVADO` com `reagendarCorretiva == true`, preserva o alerta no painel e abre agendamento corretivo `PENDENTE_APROVACAO`.
+   - **`US4` (Parâmetro Dinâmico `DIAS_ANTECEDENCIA_AVISO`):** `equipment-service` valida inteiro `> 0` (`422` em valor inválido) e publica `ParameterUpdated` em `equipment.parameter.events`; `scheduling-service` replica via Flyway `V2__parametro_snapshots.sql` + `ParametroSnapshotResolver` (precedência filial → global → `30`) em `PainelVencimentoService` e `VencimentoMonitorService` (que também emite `CalibrationDueDetected`).
+   - **`US7` (Importação `AN-NR-MAN-1001`):** `POST /api/v1/instrumentos/importacao` (`ADMINISTRADOR`) processando `.xlsx` (Apache POI, abas `SEMESTRAL`/`ANUAL`) e `.csv` UTF-8, criando `Departamento`/`EmpresaTerceirizada` ausentes, fazendo upsert idempotente por `(filialId, tag)` e propagando datas iniciais ao `SnapshotSyncService`.
+3. **Expansão Arquitetural (`US5` `api-gateway` e `US6` `notification-service`, `T016`–`T022`):**
+   - **`api-gateway` (porta `8080`, Spring Cloud Gateway WebFlux/Netty):** roteamento declarativo para os 5 serviços, pré-validação JWT na borda (`401` RFC 7807 reutilizando `JwtTokenValidator` do `fabrica-platform-common`), rate limiting em memória (`429` RFC 7807), tratamento de downstream indisponível (`503`/`504` RFC 7807), `X-Correlation-Id`, CORS global, OTel, `application-prod.yml` *fail-fast* e `Dockerfile` non-root.
+   - **`notification-service` (porta `8085`, `notification_db` + Flyway `V1__init.sql`):** consumo idempotente com DLT de `iam.technician.events` (`destinatario_snapshots`), `scheduling.calibration.events` e `integration.calibration.events`; disparo SMTP (`JavaMailSender`/Mailpit em dev, SMTP autenticado *fail-fast* em prod) e Webhook HTTP (`RestClient` + `X-Webhook-Secret` mascarado); métrica `fabrica.notifications.sent`; endpoints `/api/v1/notificacoes` (`{data, meta}` + `POST /{id}/reenviar` `ADMINISTRADOR`) e CRUD `/api/v1/canais-notificacao` (`ADMINISTRADOR`).
+4. **Achados Técnicos Capturados pelo Ciclo TDD (Evidências Empíricas):**
+   - Em `api-gateway`, a presença de `src/test/resources/application.yml` sombreava `src/main/resources/application.yml` (ocultando rotas declarativas e CORS reais no teste); substituir por `@TestPropertySource` garantiu validação direta das rotas de produção e revelou que falhas DNS/conexão do Reactor Netty propagam `java.io.IOException` (mapeado para `503 Service Unavailable` RFC 7807 no `GatewayErrorWebExceptionHandler`).
+   - Em `scheduling-service`, testes que verificam gravação em `outbox_events` via `@TransactionalEventListener(BEFORE_COMMIT)` exigem execução fora de `@Transactional` na classe de teste para disparar o commit real antes da asserção.
+5. **Verificação Final (`T027` — `mvn test -B` nos 7 módulos + 4 Docker Composes):**
+   - `Fabrica Platform Common`: **4/4** verdes (`2.2s`)
+   - `IAM Service`: **13/13** verdes (`19.4s`)
+   - `Equipment Service`: **10/10** verdes (`19.9s`, `+2` testes em `Spec007EquipmentImportAndParameterTest`)
+   - `Scheduling Service`: **18/18** verdes (`32.0s`, `+3` testes em `Spec007SchedulingFlowTest`)
+   - `Integration Service`: **18/18** verdes (`24.5s`, `+2` testes em `CertificatePdfAndCancelTest`)
+   - `Notification Service`: **2/2** verdes (`18.7s`, `NotificationServiceEndToEndTest` com `@EmbeddedKafka` + SMTP + Webhook HTTP real)
+   - `API Gateway`: **7/7** verdes (`11.3s`, `ApiGatewayRoutingAndSecurityTest` com downstream HTTP real)
+   - **Total monorepo:** **72/72 testes verdes** (`+16` novos testes na Spec `007`), `0` falhas, `0` erros, `0` skips (`BUILD SUCCESS` em `02:08 min`), e **4/4 Docker Composes validados** (`docker-compose.yml`, `docker-compose.stack.yml`, `docker-compose.observability.dev.yml` e `docker-compose.observability.prod.yml` com verificação *fail-fast* sem credenciais).
+6. **Fechamento (`T028`):** Todas as `28/28` tarefas marcadas `[X]` em `specs/007-gateway-notificacoes-fechamento-fluxo/tasks.md` (**7/7 Specs concluídas**, `186/186` tarefas no total).
