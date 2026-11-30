@@ -125,3 +125,32 @@ Durante a pesquisa brownfield da Phase 0, o processo estruturado do `/speckit-pl
    - **Cobertura de Requisitos Funcionais:** 18/18 (`FR-001` a `FR-018` — **100%**).
    - **Cobertura de Campos com Restrições (`data-model.md`):** 12/12 campos de `Instrumentador` explicitamente citados e consistentes (**100%**).
    - **Alinhamento com a Constitution (`v1.0.0`):** 0 violações críticas, 0 violações altas, 0 ambiguidades residuais.
+
+
+---
+
+## Sessão 01 (Conclusão) — 2026-11-29 — Implementação TDD (`/speckit-implement`) da `001-iam-instrumentadores`
+
+### Objetivo da Etapa
+- Executar as 34 tarefas (`T001`–`T034`) de `specs/001-iam-instrumentadores/tasks.md` seguindo estritamente o ciclo TDD (Red-Green-Refactor) e a `Constitution v1.0.0`.
+
+### Execução e Evidências Empíricas
+1. **Phase 1 (Setup):**
+   - Raiz do `fabrica-backend` convertida em POM pai multi-módulo (`Spring Boot 3.2.0`, `Java 21`) com remoção do diretório órfão `src/` (`4.1.0`).
+   - Criados `docker-compose.yml` (PostgreSQL 16 + Apache Kafka KRaft), `infra/postgres/init-databases.sql` (4 bancos isolados) e `.dockerignore`, validados via `docker compose config -q`.
+   - `iam-service/pom.xml` migrado para herdar o POM pai com `validation`, `postgresql`, `spring-kafka`, `spring-kafka-test` e `h2` (`test`).
+2. **Phase 2 (Foundational):**
+   - Implementados `Role` (`ADMINISTRADOR`/`INSTRUMENTADOR`), `Instrumentador` (12 campos com normalização e constraints únicas), `InstrumentadorRepository` (`JpaSpecificationExecutor` + queries `IgnoreCase`), `GlobalExceptionHandler` (RFC 7807 `ProblemDetail`), `AuthenticatedActor`, `JwtService` (`ACCESS`/`REFRESH`), `JwtAuthenticationFilter` (validação de assinatura + status `ativo`), `SecurityConfig` (401/403 em `application/problem+json`) e `DataSeeder` (senha >= 6 chars).
+3. **Ciclo TDD — Estado RED (antes da implementação das US1–US4):**
+   - Comando: `mvn -pl iam-service test -B`
+   - Resultado observado: `Tests run: 13, Failures: 8, Errors: 0, Skipped: 0` (5 testes fundacionais verdes; 8 testes de contrato/integração das `US1`–`US4` falhando conforme esperado com `404`).
+4. **Phases 3–6 (Implementação `US1`–`US4`) e Estado GREEN:**
+   - Implementados 8 DTOs, eventos Kafka (`TechnicianEvent*`, `KafkaProducerConfig`, `TechnicianEventPublisher` com `@TransactionalEventListener(AFTER_COMMIT)`), `InstrumentadorService`, `AuthService`, `InstrumentadorController`, `AuthController` e `HealthController`.
+   - **Primeira execução GREEN (`mvn -pl iam-service test -B && mvn test-compile -B && docker compose config -q`):**
+     - `34` arquivos Java de produção + `6` classes de teste compilados com **0 erros de compilação na primeira tentativa**.
+     - `Tests run: 13, Failures: 0, Errors: 0, Skipped: 0` (**100% verdes na primeira execução**, incluindo testes de mensageria com `@EmbeddedKafka` e bloqueio imediato de token após inativação).
+     - Reactor multi-módulo (`fabrica-backend`, `iam-service`, `equipment-service`): **BUILD SUCCESS** sem regressão no `equipment-service`.
+5. **Fechamento:** Todas as 34 tarefas marcadas `[X]` em `specs/001-iam-instrumentadores/tasks.md`.
+
+### Resultado Relevante para o TCC
+A combinação de **Constitution + Spec agnóstica + Contratos OpenAPI/JSON Schema prévios + Tasks ordenadas em TDD** permitiu implementar integralmente o primeiro microserviço (34 arquivos de produção, 6 suítes de teste com 13 casos cobrindo 18 FRs e 5 edge cases) com **zero erros de compilação, zero falhas de teste na passagem GREEN e zero retrabalho arquitetural pós-codificação**.

@@ -14,7 +14,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 | 2026-11-29 | `001-iam-instrumentadores` | `specify` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/001-iam-instrumentadores/spec.md` (18 FRs, 4 USs, 5 SCs), `checklists/requirements.md` (16/16 OK), `.specify/feature.json` | 4 *(inativação lógica, proteção último admin, unicidade case-insensitive, nomenclatura perfis)* | 0 | N/A *(fase de especificação)* | Spec 100% agnóstica de tecnologia; todos os 16 itens do checklist aprovados na iteração 1 |
 | 2026-11-29 | `001-iam-instrumentadores` | `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `plan.md`, `research.md`, `data-model.md`, `contracts/iam-openapi.yaml`, `contracts/iam-technician-events.json`, `quickstart.md` | 3 *(falta de JwtFilter no legado, separação ACCESS/REFRESH, senha seed < 6 chars)* | 0 | N/A *(fase de planejamento)* | Constitution Check aprovado pré e pós-design; contratos OpenAPI 3.1 e JSON Schema validados |
 | 2026-11-29 | `001-iam-instrumentadores` | `tasks` + `analyze` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/001-iam-instrumentadores/tasks.md` (34 tarefas em 7 fases TDD) + relatório `/speckit-analyze` | 0 *(cobertura 100%: 18/18 FRs, 12/12 campos, 0 issues críticos)* | 0 | N/A *(pré-implementação)* | Pronto para `/speckit-implement` |
-| *(próxima)* | `001-iam-instrumentadores` | `implement` | — | — | — | — | — | — | — | Aguardando início |
+| 2026-11-29 | `001-iam-instrumentadores` | `implement` | Gemini (Antigravity) | 1 | *(preencher do painel)* | POM pai, `docker-compose.yml`, `init-databases.sql`, 34 arquivos Java produção + 6 classes de teste (`iam-service`), `tasks.md` (34/34 `[X]`) | 0 *(zero novas ambiguidades na codificação)* | 0 | **13 / 13** *(RED: 5/13 -> GREEN: 13/13 na 1ª tentativa)* | Compilou e passou 100% na 1ª passagem GREEN (incluindo `@EmbeddedKafka` e reactor multi-módulo) |
 | *(futura)* | `002-cadastros-equipamentos` | `specify` → `implement` | — | — | — | — | — | — | — | Departamentos/Áreas, Filiais, Terceirizadas, Instrumentos |
 | *(futura)* | `003-agendamento-certificados` | `specify` → `implement` | — | — | — | — | — | — | — | Snapshots CQRS, Scheduler, Certificados, Saga |
 | *(futura)* | `004-integracao-terceirizada` | `specify` → `implement` | — | — | — | — | — | — | — | ACL REST/JWT + Polling no Metrika (`system-api-mock`) |
@@ -35,7 +35,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 ## 3. Indicadores Consolidados (Atualizar ao Final de Cada Spec)
 
-- **Total de Specs concluídas:** `0 / 4` (Constitution `v1.0.0` concluída)
+- **Total de Specs concluídas:** `1 / 4` (`001-iam-instrumentadores` concluída; Constitution `v1.0.0` ativa)
 - **Total de ADRs registrados:** `4`
 - **Total de ambiguidades resolvidas antes do código:** `12`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
