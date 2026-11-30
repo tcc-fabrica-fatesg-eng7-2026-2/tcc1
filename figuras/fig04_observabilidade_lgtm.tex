@@ -1,0 +1,50 @@
+% Figura 4: Pipeline de Observabilidade OpenTelemetry + Grafana LGTM
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    box/.style={rectangle, rounded corners=4pt, draw=black!75, thick, fill=blue!10,
+                text width=3.4cm, align=center, minimum height=2.2cm, font=\sffamily\scriptsize\bfseries},
+    col/.style={rectangle, rounded corners=4pt, draw=purple!75!black, very thick, fill=purple!12,
+                text width=4.0cm, align=center, minimum height=3.1cm, font=\sffamily\scriptsize\bfseries},
+    store/.style={rectangle, rounded corners=4pt, draw=teal!75!black, thick, fill=teal!10,
+                  text width=3.2cm, align=center, minimum height=0.95cm, font=\sffamily\scriptsize\bfseries},
+    viz/.style={rectangle, rounded corners=4pt, draw=orange!80!black, very thick, fill=orange!14,
+                text width=2.9cm, align=center, minimum height=3.1cm, font=\sffamily\scriptsize\bfseries},
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
+]
+    % Aplicações instrumentadas
+    \node[box] (apps) at (0, 0) {6 Serviços + Gateway\\[3pt]
+        {\normalfont\tiny Micrometer OTel Bridge\\
+        Kafka + \texttt{RestClient} W3C\\
+        Logback \texttt{ThresholdFilter(ERROR)}\\
+        + \texttt{SensitiveDataMasking}}};
+
+    % OTel Collector
+    \node[col] (otel) at (5.3, 0) {OTel Collector Contrib\\
+        {\normalfont\scriptsize OTLP HTTP (:4318) / gRPC (:4317)}\\[4pt]
+        {\normalfont\tiny $\bullet$ \texttt{filter/logs\_error\_only} (sev $\ge$ 17)\\
+        $\bullet$ \texttt{transform/redact\_secrets}\\
+        $\bullet$ \texttt{dev}: sampling 100\%\\
+        $\bullet$ \texttt{prod}: tail-sampling + \texttt{memory\_limiter}}};
+
+    % Backends LGTM (espaçamento vertical generoso)
+    \node[store] (tempo) at (10.3,  1.25) {Grafana Tempo 2.6\\{\normalfont\tiny Traces distribuídos (\texttt{trace\_id})}};
+    \node[store] (prom)  at (10.3,  0.00) {Prometheus v2.55\\{\normalfont\tiny Métricas RED + 8 \texttt{fabrica.*}}};
+    \node[store] (loki)  at (10.3, -1.25) {Grafana Loki 3.2\\{\normalfont\tiny Logs \texttt{ERROR/CRITICAL} + metadata}};
+
+    % Grafana
+    \node[viz] (graf) at (14.4, 0) {Grafana 11.3\\[3pt]
+        {\normalfont\tiny Provisionado como Código\\
+        Correlação nativa:\\
+        Trace $\leftrightarrow$ Metric $\leftrightarrow$ Log\\
+        2 Dashboards + Alertas}};
+
+    % Setas
+    \draw[arrow] (apps) -- node[above, font=\sffamily\tiny\bfseries] {OTLP Push} (otel);
+    \draw[arrow] (otel.east) -- (tempo.west);
+    \draw[arrow] (otel.east) -- (prom.west);
+    \draw[arrow] (otel.east) -- (loki.west);
+    \draw[arrow] (tempo.east) -- (graf.west |- tempo.east);
+    \draw[arrow] (prom.east)  -- (graf.west);
+    \draw[arrow] (loki.east)  -- (graf.west |- loki.east);
+\end{tikzpicture}%
+}

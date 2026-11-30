@@ -1,0 +1,22 @@
+% ------------------------------------------------------------------------
+% Resumo (Português) e Abstract (Inglês) — ABNT NBR 6028:2021
+% ------------------------------------------------------------------------
+\setlength{\absparsep}{18pt}
+
+\begin{resumo}
+O controle manual de calibrações de instrumentos industriais por meio de planilhas eletrônicas eleva o esforço operacional dos instrumentistas e expõe o processo fabril a falhas humanas e não conformidades em auditorias metrológicas. Sob a perspectiva da Engenharia de Software, a automação desse fluxo em arquiteturas distribuídas demanda contratos rigorosos entre serviços e disciplina metodológica para conter ambiguidades e retrabalho, sobretudo em cenários assistidos por modelos de linguagem. Este trabalho apresenta a concepção, a arquitetura e a implementação do ecossistema \textit{backend} de uma plataforma automatizada para gestão de calibrações e certificados metrológicos, utilizando-o como objeto empírico para avaliar a metodologia \textit{Specification-Driven Development} (SDD) operacionalizada pelo \textit{GitHub Spec Kit} integrado ao ambiente Antigravity. Adotando \textit{Design Science Research} combinada a um estudo de caso comparativo frente à linha de base pré-SpecKit do repositório, o sistema foi estruturado em sete módulos Java~21 / Spring Boot~3.2 -- cinco microsserviços orientados a eventos via Apache Kafka com bancos PostgreSQL isolados, um \textit{API Gateway} reativo e uma biblioteca técnica comum -- incorporando \textit{Transactional Outbox}, \textit{polling} resiliente sobre o simulador \textit{Metrika}, notificações SMTP/Webhook, importação da planilha industrial \texttt{AN-NR-MAN-1001} (1.223 instrumentos) e observabilidade OpenTelemetry com Grafana LGTM. Os resultados empíricos das sete especificações executadas (112 requisitos funcionais, 41 casos de borda e 186 tarefas TDD) registraram 46 ambiguidades resolvidas antes da codificação, zero retrabalhos arquiteturais pós-código e 72 testes automatizados aprovados sem falhas, confirmando a eficácia do SDD na previsibilidade e na qualidade estrutural do \textit{backend}.
+
+\vspace{\onelineskip}
+\noindent
+\textbf{Palavras-chave}: Specification-Driven Development. Calibração de instrumentos. Arquitetura de microsserviços. Apache Kafka. Engenharia de Software.
+\end{resumo}
+
+\begin{resumo}[Abstract]
+\begin{otherlanguage*}{english}
+Manual tracking of industrial instrument calibrations through spreadsheets increases operational effort for instrumentation technicians and exposes manufacturing processes to human error and metrological audit non-conformities. From a Software Engineering standpoint, automating this workflow across distributed architectures requires rigorous inter-service contracts and methodological discipline to curb ambiguity and rework, especially when assisted by large language models. This work presents the design, architecture, and implementation of the backend ecosystem of an automated platform for calibration scheduling and certificate management, serving as an empirical case study to evaluate Specification-Driven Development (SDD) operationalized through GitHub Spec Kit integrated with the Antigravity CLI. Following Design Science Research combined with a comparative case study against the repository's pre-SpecKit baseline, the system was built as seven Java~21 / Spring Boot~3.2 modules -- five event-driven microservices over Apache Kafka with isolated PostgreSQL databases, a reactive API Gateway, and a pure technical common library -- featuring Transactional Outbox, resilient background polling against the Metrika mock API, SMTP/Webhook notifications, batch import of the \texttt{AN-NR-MAN-1001} industrial spreadsheet (1,223 instruments), and OpenTelemetry observability with the Grafana LGTM stack. Empirical data across all seven specifications (112 functional requirements, 41 edge cases, and 186 TDD tasks) recorded 46 ambiguities resolved prior to coding, zero post-coding architectural reworks, and 72 passing automated tests, confirming the effectiveness of SDD in backend predictability and structural quality.
+
+\vspace{\onelineskip}
+\noindent
+\textbf{Keywords}: Specification-Driven Development. Instrument calibration. Microservices architecture. Apache Kafka. Software Engineering.
+\end{otherlanguage*}
+\end{resumo}

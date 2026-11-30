@@ -1,72 +1,199 @@
 % ------------------------------------------------------------------------
-% 1. CONFIGURAÇÃO DA CLASSE E PACOTES (Dependências)
+% Monografia de Trabalho de Conclusão de Curso (TCC) — Padrão ABNT (abnTeX2)
+% Faculdade SENAI Fatesg — Bacharelado em Engenharia de Software
+% Configuração: Fonte Arial (TeX Gyre Heros), oneside/openany, NBR 10520:2023
 % ------------------------------------------------------------------------
 \documentclass[
-	12pt,       % Tamanho da fonte
-	openright,  % Capítulos começam em página ímpar
-	twoside,    % Impressão frente e verso (se for só digital, pode usar oneside)
-	a4paper,    % Tamanho do papel
-	english,    % Idioma adicional para o Abstract
-	brazilian      % Idioma principal do documento
+	12pt,          % Tamanho da fonte (ABNT NBR 14724)
+	openany,       % Capítulos podem iniciar em qualquer página (entrega digital)
+	oneside,       % Impressão/visualização em anverso (sem páginas em branco)
+	a4paper,       % Papel A4
+	chapter=TITLE, % Títulos de capítulos em caixa alta (ABNT NBR 6024)
+	english,       % Idioma secundário (Abstract)
+	brazilian      % Idioma principal (Português do Brasil)
 ]{abntex2}
 
-% Pacotes fundamentais
-\usepackage[T1]{fontenc}        % Seleção de códigos de fonte
-\usepackage{lmodern}            % CORREÇÃO: Usa a fonte Latin Modern (Vetorial/Escalável)
-\usepackage[utf8]{inputenc}     % Codificação do documento
-\usepackage{microtype}          % Melhora a justificação (agora vai funcionar!)
-\usepackage{graphicx}           % Para inclusão de figuras
-\usepackage[alf]{abntex2cite}   % Citações no padrão ABNT
+% --- Codificação, Idioma e Tipografia (Arial / TeX Gyre Heros) ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgheros}                         % Fonte métrica compatível com Arial
+\usepackage[scale=0.80]{tgcursor}            % Monospace compacto com suporte a negrito
+\renewcommand{\familydefault}{\sfdefault}    % Define sans-serif (Arial) como padrão
+\usepackage{microtype}
+\usepackage{indentfirst}                     % Recuo no primeiro parágrafo de cada seção
+\emergencystretch=2.5em                      % Evita overfull hbox com identificadores técnicos longos
 
-% ------------------------------------------------------------------------
-% 2. METADADOS DO TRABALHO (Variáveis de Ambiente)
-% ------------------------------------------------------------------------
-\titulo{[Adicionar Titulo do TCC]}
-\autor{
-    Daniel Douglas Melo Gomes Neto\\
-    José Carlos Vaz Felipe\\
-    Lucas Alves Dos Reis\\
-    Pedro Henrique Pereira Medeiros Spíndola}
-\local{Goiânia, GO}
+% --- Tabelas, Quadros, Figuras e Matemática ---
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}                        % Tabelas no padrão IBGE (sem bordas verticais)
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{caption}
+
+% --- Diagramas Vetoriais (TikZ) ---
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+
+% --- Código-Fonte e Contratos (JSON / YAML / Bash) ---
+\usepackage{listings}
+\lstset{
+	basicstyle=\ttfamily\footnotesize,
+	breaklines=true,
+	frame=single,
+	rulecolor=\color{black!30},
+	backgroundcolor=\color{black!3},
+	numbers=left,
+	numberstyle=\tiny\color{black!55},
+	xleftmargin=1.5em,
+	framexleftmargin=1.2em,
+	showstringspaces=false,
+	inputencoding=utf8,
+	extendedchars=true,
+	literate={á}{{\'a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+	         {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1
+	         {ç}{{\c{c}}}1 {Á}{{\'A}}1 {Ã}{{\~A}}1 {É}{{\'E}}1 {Í}{{\'I}}1
+	         {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1
+}
+
+% --- Citações e Referências (ABNT NBR 10520:2023 + NBR 6023:2018) ---
+\usepackage[alf, no-abnt-option-file]{abntex2cite}
+
+% --- Configuração de Margens, Espaçamento e Parágrafo (ABNT NBR 14724) ---
+\setlrmarginsandblock{3cm}{2cm}{*}           % Esquerda 3cm, Direita 2cm
+\setulmarginsandblock{3cm}{2cm}{*}           % Superior 3cm, Inferior 2cm
+\checkandfixthelayout
+
+\setlength{\parindent}{1.25cm}               % Recuo de parágrafo padrão ABNT
+\setlength{\parskip}{0.0cm}                  % Sem espaço extra entre parágrafos
+\OnehalfSpacing                              % Espaçamento 1,5 no texto principal
+
+% --- Configuração de Legendas (ABNT: título acima, fonte abaixo) ---
+\captionsetup{
+	font=small,
+	labelfont=bf,
+	labelsep=endash,
+	justification=centering
+}
+
+% --- Definição de Ambiente Customizado para QUADROS (ABNT / IBGE) ---
+\newcommand{\quadroname}{Quadro}
+\newcommand{\listofquadrosname}{Lista de quadros}
+\newfloat[chapter]{quadro}{loq}{\quadroname}
+\newlistof{listofquadros}{loq}{\listofquadrosname}
+\newlistentry{quadro}{loq}{0}
+\setfloatadjustment{quadro}{\centering}
+\counterwithout{quadro}{chapter}
+\renewcommand{\cftquadroname}{\quadroname\space}
+\renewcommand*{\cftquadroaftersnum}{\hfill--\hfill}
+
+% Numeração contínua de figuras e tabelas (padrão ABNT usual em monografias)
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+
+% Coluna tabularx com alinhamento à esquerda sem hifenização excessiva
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% --- Metadados do Trabalho (Plano de TCC Assinado — SENAI Fatesg, 2026) ---
+\titulo{Desenvolvimento de Aplicação para Gestão de Certificados de Calibração: Avaliação do Uso de Specification-Driven Development (SDD) em Soluções Industriais}
+\autor{%
+	Daniel Douglas Melo Gomes Neto\\
+	José Carlos Vaz Felipe\\
+	Lucas Alves Dos Reis\\
+	Pedro Henrique Pereira Medeiros Spíndola%
+}
+\local{Goiânia}
 \data{2026}
-\orientador{Prof. [Nome do seu Orientador]}
+\orientador{Prof. Ramyres Aquino}
 \instituicao{%
-  Faculdade Senai Fatesg
+	Faculdade SENAI Fatesg\\
+	Curso de Bacharelado em Engenharia de Software%
 }
 \tipotrabalho{Monografia (Trabalho de Conclusão de Curso)}
 \preambulo{Trabalho de Conclusão de Curso apresentado à Faculdade SENAI Fatesg como requisito parcial para obtenção do título de Bacharel em Engenharia de Software.}
 
-% ------------------------------------------------------------------------
-% 3. ESTRUTURA DO DOCUMENTO (Execução)
-% ------------------------------------------------------------------------
+% --- Aparência dos Links PDF (hyperref já carregado pelo abntex2) ---
+\makeatletter
+\hypersetup{
+	pdftitle={\@title},
+	pdfauthor={Daniel Douglas Melo Gomes Neto; José Carlos Vaz Felipe; Lucas Alves Dos Reis; Pedro Henrique Pereira Medeiros Spíndola},
+	pdfsubject={Trabalho de Conclusão de Curso — Engenharia de Software — SENAI Fatesg},
+	pdfkeywords={Specification-Driven Development, SDD, Calibração de Instrumentos, Microsserviços, Apache Kafka, Engenharia de Software},
+	colorlinks=true,
+	linkcolor=black,
+	citecolor=black,
+	filecolor=black,
+	urlcolor=black,
+	bookmarksdepth=4
+}
+\makeatother
+
+% ========================================================================
+% INÍCIO DO DOCUMENTO
+% ========================================================================
 \begin{document}
 
-% Retira o espaço extra obsoleto entre as frases
-\frenchspacing 
+\selectlanguage{brazilian}
+\frenchspacing
+\citeoption{nbr10520-2023}                   % NBR 10520:2023: (Sobrenome, Ano) em minúsculas
 
-% --- ELEMENTOS PRÉ-TEXTUAIS ---
+% ------------------------------------------------------------------------
+% ELEMENTOS PRÉ-TEXTUAIS
+% ------------------------------------------------------------------------
 \imprimircapa
-\imprimirfolhaderosto
+\imprimirfolhaderosto*
 
-% (Aqui entrariam Dedicatória, Agradecimentos, Resumo e Abstract)
+\input{pre_textuais/folha_aprovacao}
+\input{pre_textuais/resumo_abstract}
 
-% Inserir o Sumário automaticamente
+% Lista de Figuras
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+% Lista de Quadros
+\pdfbookmark[0]{\listofquadrosname}{loq}
+\listofquadros*
+\cleardoublepage
+
+% Lista de Tabelas
+\pdfbookmark[0]{\listtablename}{lot}
+\listoftables*
+\cleardoublepage
+
+% Lista de Abreviaturas e Siglas
+\input{pre_textuais/siglas}
+
+% Sumário
 \pdfbookmark[0]{\contentsname}{toc}
 \tableofcontents*
 \cleardoublepage
 
-% --- ELEMENTOS TEXTUAIS ---
+% ------------------------------------------------------------------------
+% ELEMENTOS TEXTUAIS (Escopo Atual: Backend + Metodologia SDD)
+% ------------------------------------------------------------------------
 \textual
 
-% Aqui nós importamos os arquivos separados para manter a organização
-% Crie uma pasta 'capitulos' e coloque estes arquivos lá
 \include{capitulos/01_introducao}
+\include{capitulos/02_metodologia_sdd}
+\include{capitulos/03_desenvolvimento_backend}
 
-
-% --- ELEMENTOS PÓS-TEXTUAIS ---
+% ------------------------------------------------------------------------
+% ELEMENTOS PÓS-TEXTUAIS
+% ------------------------------------------------------------------------
 \postextual
 
-% Referências bibliográficas (Puxa do seu arquivo referencias.bib)
 \bibliography{referencias}
+
+\begin{apendicesenv}
+\partapendices
+\include{pos_textuais/apendice_a_adrs}
+\include{pos_textuais/apendice_b_contratos}
+\end{apendicesenv}
 
 \end{document}

@@ -1,0 +1,163 @@
+% ========================================================================
+% CAPÍTULO 1 — INTRODUÇÃO
+% ========================================================================
+\chapter{Introdução}
+\label{cap:introducao}
+
+A garantia da qualidade em ambientes industriais modernos depende diretamente da confiabilidade metrológica dos instrumentos utilizados para monitorar variáveis críticas de processo, tais como temperatura, pressão, vazão, massa e condutividade. Normas internacionais de gestão da qualidade e competência laboratorial, como a \citeonline{abnt2015iso9001} e a \citeonline{abnt2017iso17025}, estabelecem que os recursos de monitoramento e medição devem ser periodicamente calibrados ou verificados em intervalos planejados, mantendo-se registros rastreáveis de certificados, desvios identificados e critérios de aceitação. Em indústrias de alimentos, bebidas, fármacos e manufatura contínua, falhas no controle de vencimento dessas calibrações representam riscos severos de não conformidade em auditorias, interdição de linhas produtivas e comprometimento da segurança do produto final.
+
+Paralelamente ao desafio operacional da gestão metrológica, a Engenharia de Software contemporânea atravessa uma transformação profunda impulsionada pela adoção de modelos de linguagem de grande porte (\textit{Large Language Models} -- LLMs) e agentes autônomos de codificação. Embora tais ferramentas acelerem drasticamente a geração de código-fonte, a ausência de governança arquitetural e de especificações formais prévias tende a amplificar problemas clássicos do desenvolvimento de sistemas distribuídos: ambiguidade de requisitos, divergência de contratos entre serviços, acoplamento acidental e retrabalho arquitetural tardio \cite{sommerville2019engenharia, richards2020fundamentals}. Nesse cenário, emerge o \textit{Specification-Driven Development} (SDD) como paradigma metodológico que posiciona especificações estruturadas, contratos formais e critérios verificáveis como artefatos primários e executáveis do ciclo de vida do software \cite{github2025speckit}.
+
+Este Trabalho de Conclusão de Curso (TCC) investiga a aplicação prática da metodologia SDD no desenvolvimento de uma solução distribuída de automação da gestão de calibrações e certificados metrológicos industriais. Alinhado ao projeto integrado da disciplina de Fábrica de Software do curso de Bacharelado em Engenharia de Software da Faculdade SENAI Fatesg, o presente recorte concentra-se na concepção, especificação, implementação e validação empírica do ecossistema \textit{backend} da plataforma, estabelecendo uma base arquitetural modular sobre a qual a camada de interface \textit{frontend} será posteriormente agregada.
+
+\begin{quote}
+\small\noindent\textbf{Nota terminológica:} No plano de pesquisa originalmente submetido, o acrônimo SDD figurou no título como \textit{Spec Driven Design} e, nos objetivos e na metodologia, como \textit{Specification-Driven Development}. Para rigor conceitual e alinhamento com a literatura técnica do ecossistema \textit{GitHub Spec Kit} \cite{github2025speckit}, adota-se uniformemente ao longo desta monografia a denominação \textit{Specification-Driven Development} (SDD).
+\end{quote}
+
+% ------------------------------------------------------------------------
+\section{O Problema Proposto como Fonte de Observação da Metodologia}
+\label{sec:problema}
+
+Para avaliar empiricamente a eficácia do SDD em um cenário representativo da engenharia corporativa -- e não em um exercício meramente sintético --, adotou-se como objeto empírico um problema industrial real: o controle de calibração e certificação de instrumentos de metrologia em uma planta fabril.
+
+No processo atual levantado junto ao domínio industrial, o acompanhamento dos instrumentos é conduzido de forma estritamente manual por meio da planilha eletrônica operacional \texttt{AN-NR-MAN-1001 v~07 -- Registro de Calibração}. A análise quantitativa desse insumo revelou um inventário composto por \textbf{1.223 instrumentos ativos}, distribuídos em \textbf{6 abas} (\texttt{SEMESTRAL}, \texttt{ANUAL}, \texttt{REVISÃO}, \texttt{Planilha1}, \texttt{APOIO} e \texttt{Plan1}) -- sendo 561 instrumentos de periodicidade semestral e 662 de periodicidade anual --, estruturados em \textbf{32 colunas operacionais}, \textbf{8 áreas ou departamentos fabris} (\textit{Almoxarifado}, \textit{Atomatados}, \textit{Cereais}, \textit{Instrumentação}, \textit{Laboratório}, \textit{Logística}, \textit{Moagem} e \textit{Utilidades}), \textbf{4 cores de etiqueta} (\textit{Vermelha}, \textit{Verde}, \textit{Branca} e \textit{Plaqueta}) e \textbf{2 empresas terceirizadas} responsáveis pelas calibrações externas (\textit{Suporty} e \textit{Toledo}).
+
+Cada registro na planilha concentra atributos críticos de engenharia e auditoria, incluindo identificador único (\textit{TAG}), etiqueta anterior, descrição técnica, faixa nominal (\textit{range}), faixa de uso, classificação de criticidade sanitária e regulatória -- como Ponto Crítico de Controle (PCC), Programa de Pré-Requisitos Operacionais (PPRO), Norma e Controle --, datas de última e próxima calibração, número do certificado atual e anterior, erro máximo encontrado, ponto de maior erro, erro máximo aceitável, unidade de medida, status metrológico, responsável pela validação técnica e códigos de referência do sistema de gestão empresarial (\textit{Enterprise Resource Planning} -- ERP SAP).
+
+Esse fluxo manual apresenta vulnerabilidades operacionais severas:
+\begin{enumerate}[label=\alph*)]
+    \item \textbf{Alto esforço repetitivo do instrumentista:} a verificação de vencimentos, a abertura de chamados no portal da empresa terceirizada, o acompanhamento da emissão dos certificados e o lançamento manual dos resultados exigem intervenção constante e propensa a atrasos;
+    \item \textbf{Risco de falhas humanas e perda de rastreabilidade:} erros de digitação de datas, números de certificado ou desvios metrológicos comprometem a integridade do histórico exigido em auditorias da \citeonline{abnt2015iso9001} e da \citeonline{abnt2017iso17025};
+    \item \textbf{Ausência de integração sistêmica e alertas proativos:} o sistema legado da empresa terceirizada não oferece notificações assíncronas (\textit{webhooks}), obrigando consultas manuais recorrentes para verificar a disponibilidade de certificados em formato \textit{Portable Document Format} (PDF).
+\end{enumerate}
+
+Sob a perspectiva da Engenharia de Software, a automação desse processo impõe desafios arquiteturais não triviais: múltiplos domínios de negócio bem demarcados, controle de acesso multi-filial, coordenação de transações distribuídas de longa duração entre o ambiente fabril e uma API externa heterogênea, garantia de consistência de dados sem perda de eventos e observabilidade ponta a ponta. Além disso, antes da adoção formal do SDD, o repositório do projeto já possuía uma primeira tentativa de implementação conduzida de forma tradicional (linha de base pré-SpecKit), na qual emergiram divergências de versões de \textit{build}, omissão de contratos formais, suposições equivocadas sobre \textit{webhooks} inexistentes na terceirizada e interrupção de funcionalidades em estado incompleto.
+
+Diante desse duplo contexto -- operacional e metodológico --, formula-se a seguinte questão norteadora de pesquisa: \textit{em que medida a adoção sistemática do Specification-Driven Development (SDD), formalizando governança arquitetural, especificações agnósticas de tecnologia, contratos prévios e critérios verificáveis antes da codificação, reduz ambiguidades e retrabalho arquitetural no desenvolvimento de um backend distribuído para automação de calibrações industriais?}
+
+% ------------------------------------------------------------------------
+\section{Objetivos, Justificativa e Delimitação do Escopo}
+\label{sec:objetivos}
+
+\subsection{Objetivo Geral}
+
+Construir uma solução automatizada para gerenciar o agendamento de calibração de instrumentos industriais e a integração de seus certificados de forma local, avaliando empiricamente a eficácia da metodologia \textit{Specification-Driven Development} (SDD) durante o ciclo de vida do projeto.
+
+\subsection{Objetivos Específicos}
+
+Em consonância com o plano de pesquisa aprovado, estabelecem-se os seguintes objetivos específicos:
+\begin{enumerate}[label=\arabic*)]
+    \item Levantar e mapear o fluxo atual de controle manual das planilhas de calibração e certificação de instrumentos (\texttt{AN-NR-MAN-1001});
+    \item Elaborar os artefatos de documentação arquitetural, limites de contexto (\textit{Bounded Contexts}) e contratos de integração utilizando a abordagem SDD;
+    \item Desenvolver o módulo agendador (\textit{Scheduler}) para o monitoramento contínuo de prazos e transição de estados dos instrumentos (por exemplo, \texttt{NO\_PRAZO}, \texttt{PROXIMO\_VENCIMENTO}, \texttt{VENCIDO} e \texttt{AGUARDANDO\_CERTIFICADO});
+    \item Implementar a rotina de processamento em segundo plano para buscar, processar e persistir os códigos e documentos de certificação na base de dados local;
+    \item Realizar a integração assíncrona do sistema desenvolvido para a atualização, notificação e rastreabilidade dos números de certificados;
+    \item Avaliar os impactos do uso da metodologia SDD na previsibilidade do projeto, na redução de ambiguidades durante a codificação e na facilitação da escrita e estabilidade de testes automatizados.
+\end{enumerate}
+
+\subsection{Justificativa}
+
+No plano industrial e empresarial, a substituição de controles manuais por uma plataforma orientada a eventos eleva a resiliência operacional, reduz o risco de instrumentos operarem com calibração vencida em pontos críticos (PCC/PPRO) e assegura trilha auditável desde a detecção do vencimento até a validação técnica do certificado emitido pela terceirizada.
+
+No plano acadêmico e científico, a pesquisa justifica-se pela necessidade de produzir evidências empíricas concretas sobre a eficácia do SDD em projetos corporativos complexos. A existência de uma linha de base pré-SDD no mesmo repositório oferece uma oportunidade singular para comparar, sobre um mesmo domínio de negócio, o desenvolvimento convencional sem contratos formalizados frente ao ciclo disciplinado por especificações governadas, contribuindo para a literatura de boas práticas em Engenharia de Software moderna \cite{dresch2015dsr, yin2015estudo}.
+
+\subsection{Delimitação do Escopo}
+
+Esta etapa do trabalho delimita-se integralmente à concepção, arquitetura, implementação e validação do \textbf{ecossistema \textit{backend}} da plataforma (\texttt{fabrica-backend}) e à avaliação empírica do processo SDD nele empregado. A camada de interface gráfica \textit{frontend} será incorporada em etapa subsequente do projeto integrado, consumindo exclusivamente os contratos REST versionados (\texttt{/api/v1/...}) já unificados e expostos pelo \textit{API Gateway}.
+
+Adicionalmente, em razão da indisponibilidade de ambiente real da empresa terceirizada e de instância produtiva do ERP SAP no cenário acadêmico, estabelecem-se duas delimitações técnicas documentadas em registros formais de decisão arquitetural:
+\begin{itemize}
+    \item A comunicação externa com a empresa calibradora é validada contra o simulador fiel \texttt{system-api-mock} (\textit{Metrika}), construído por engenharia reversa das telas reais da terceirizada;
+    \item A integração futura com o ERP SAP é contemplada arquiteturalmente pela emissão do evento de domínio \texttt{CalibrationConcluded} e por um consumidor de auditoria (\texttt{ERP\_EXPORT\_AUDIT}), mantendo-se o adaptador específico de protocolo SAP como evolução desacoplada para ambiente produtivo.
+\end{itemize}
+
+% ------------------------------------------------------------------------
+\section{Proposta de Solução e Stack Arquitetural do Backend}
+\label{sec:proposta-stack}
+
+Para atender aos requisitos funcionais de automação metrológica e aos atributos de qualidade de escalabilidade, desacoplamento, resiliência e auditabilidade, propõe-se uma arquitetura distribuída baseada em \textbf{microsserviços orientados a eventos}, modelada segundo os princípios de \textit{Domain-Driven Design} (DDD) \cite{evans2016ddd, vernon2016implementando} e estruturada em um monorepo Maven multi-módulo composto por \textbf{sete módulos}:
+
+\begin{itemize}
+    \item \textbf{\texttt{api-gateway} (porta 8080):} ponto único de entrada reativo e \textit{stateless} para clientes externos (incluindo o futuro \textit{frontend}), responsável por roteamento declarativo, pré-validação JWT na borda, limitação de taxa (\textit{rate limiting}), CORS centralizado, correlação de requisições (\texttt{X-Correlation-Id}) e padronização de erros de borda;
+    \item \textbf{\texttt{iam-service} (porta 8081 -- \texttt{iam\_db}):} identidade, autenticação JWT (\textit{access} e \textit{refresh tokens}), controle de acesso baseado em papéis (RBAC -- \texttt{ADMINISTRADOR} e \texttt{INSTRUMENTADOR}), isolamento multi-filial e gestão de instrumentadores com inativação lógica;
+    \item \textbf{\texttt{equipment-service} (porta 8082 -- \texttt{equipment\_db}):} cadastros mestres de filiais, departamentos/áreas, empresas terceirizadas, instrumentos metrológicos (cobrindo os campos da planilha \texttt{AN-NR-MAN-1001}), parâmetros operacionais configuráveis por filial e importação em lote de planilhas \texttt{.xlsx}/\texttt{.csv};
+    \item \textbf{\texttt{scheduling-service} (porta 8083 -- \texttt{scheduling\_db}):} núcleo de orquestração do domínio metrológico, mantendo projeções de leitura CQRS (\textit{snapshots}), painel de vencimentos paginado em SQL, rotina agendada de monitoramento com parâmetro dinâmico de antecedência, máquina de estados da \textit{Saga} de calibração e validação técnica imutável de certificados (\texttt{APROVADO} vs. \texttt{REPROVADO} com opção de reagendamento corretivo);
+    \item \textbf{\texttt{integration-service} (porta 8084 -- \texttt{integration\_db}):} Camada Anticorrupção (\textit{Anti-Corruption Layer} -- ACL) responsável pela comunicação HTTP/JWT com o sistema da terceirizada (\textit{Metrika}), abertura idempotente de solicitações, propagação de cancelamentos (\texttt{DELETE}), rotina de \textit{polling} em segundo plano para coleta de certificados, proxy autenticado para download de PDFs e trilha de auditoria para exportação ERP;
+    \item \textbf{\texttt{notification-service} (porta 8085 -- \texttt{notification\_db}):} serviço dedicado de notificações externas desacopladas, consumindo eventos do fluxo de calibração para disparo de alertas por e-mail (SMTP/Mailpit) e \textit{webhooks} HTTP configuráveis por filial, com histórico auditável e reenvio administrativo;
+    \item \textbf{\texttt{fabrica-platform-common}:} biblioteca técnica pura (isenta de entidades ou regras de domínio) que centraliza primitivas transversais como paginação padronizada (\texttt{\{data, meta\}}), validação JWT, construção de respostas de erro \textit{Problem Details} \cite{nottingham2023rfc9457} e mascaramento de dados sensíveis em logs.
+\end{itemize}
+
+A stack tecnológica e arquitetural consolidada para o \textit{backend} é sintetizada no Quadro~\ref{quad:stack-backend}. Como característica estrutural relevante, toda a comunicação síncrona é mediada pelo \texttt{api-gateway} sob contratos OpenAPI~3.1 \cite{openapi2021spec}, o que permitirá acoplar a aplicação \textit{frontend} em etapa posterior sem qualquer modificação nos serviços de domínio internos.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Stack tecnológica e arquitetural adotada para o ecossistema \textit{backend}}
+\label{quad:stack-backend}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{3.2cm}|L{4.2cm}|Y|}
+\hline
+\textbf{Camada / Dimensão} & \textbf{Tecnologia / Padrão} & \textbf{Papel na Arquitetura Backend} \\
+\hline
+Linguagem e Build & Java 21 (LTS) e Apache Maven 3.9 (multi-módulo) & Tipagem estática, \textit{records}, virtualidade moderna da JVM e governança unificada de dependências nos 7 módulos. \\
+\hline
+Framework de Serviços & Spring Boot 3.2.0 (Web, Data JPA, Security, Validation, Mail) & Base produtiva dos 5 microsserviços de domínio com segurança JWT \textit{stateless} e suporte nativo a RFC~9457 (\texttt{ProblemDetail}). \\
+\hline
+API Gateway & Spring Cloud Gateway 2023.0.3 (WebFlux / Netty) & Camada de borda reativa única (\texttt{:8080}) preparada para consumo pelo futuro \textit{frontend}, com JWT, CORS e \textit{rate limiting}. \\
+\hline
+Persistência e Migrações & PostgreSQL 16 (\textit{Database-per-Service}) + Flyway + ShedLock & 5 bancos isolados (\texttt{iam}, \texttt{equipment}, \texttt{scheduling}, \texttt{integration}, \texttt{notification}), versionamento de \textit{schema} e \textit{locks} distribuídos em \textit{jobs} agendados. \\
+\hline
+Mensageria e Consistência & Apache Kafka 3.7 (KRaft), CQRS, Saga, Transactional Outbox e DLT & Desacoplamento assíncrono, entrega confiável sem \textit{dual-write}, idempotência e isolamento de mensagens inválidas (\texttt{.DLT}). \\
+\hline
+Importação de Planilhas & Apache POI 5.2.5 (\texttt{poi-ooxml}) & Leitura nativa da planilha industrial \texttt{AN-NR-MAN-1001} (\texttt{.xlsx}) e arquivos \texttt{.csv} UTF-8 com \textit{upsert} idempotente. \\
+\hline
+Observabilidade & OpenTelemetry (OTLP) + Grafana LGTM (Tempo, Prometheus, Loki, Grafana) & \textit{Traces} distribuídos (W3C \texttt{traceparent}), métricas RED/domínio e logs restritos a \texttt{ERROR}/\texttt{CRITICAL} com mascaramento de segredos. \\
+\hline
+Testes e Infraestrutura & JUnit 5, H2, \texttt{@EmbeddedKafka}, \texttt{HttpServer} JDK~21, Docker Compose, GitHub Actions & Ciclo TDD rápido e autônomo, simulação fiel de APIs externas/webhooks, empacotamento \textit{non-root} e integração contínua automatizada. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{quadro}
+
+% ------------------------------------------------------------------------
+\section{Ferramentas e Ecossistema Firmados para a Pesquisa}
+\label{sec:ferramentas}
+
+A execução controlada da metodologia SDD e a coleta rigorosa de dados empíricos apoiaram-se em um conjunto previamente firmado de ferramentas de especificação, assistência por inteligência artificial, versionamento e verificação automatizada, conforme detalhado no Quadro~\ref{quad:ferramentas-pesquisa}.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Ferramentas, agentes e instrumentos firmados para condução do estudo SDD}
+\label{quad:ferramentas-pesquisa}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{3.4cm}|L{3.8cm}|Y|}
+\hline
+\textbf{Categoria} & \textbf{Ferramenta / Versão} & \textbf{Função no Protocolo Experimental} \\
+\hline
+Framework SDD & \textit{GitHub Spec Kit} (\texttt{specify-cli 1.4.6.dev0} via \texttt{uv}) & Estruturação das fases \texttt{constitution}, \texttt{specify}, \texttt{clarify}, \texttt{plan}, \texttt{tasks}, \texttt{analyze} e \texttt{implement}, com templates e \textit{scripts} de validação. \\
+\hline
+Harness / Agente CLI & Antigravity CLI (\texttt{--integration agy}) & Orquestração das 9 \textit{skills} nativas do Spec Kit (\texttt{.agents/skills/speckit-*}) com execução de comandos, edição de arquivos e verificação contínua em ambiente Linux. \\
+\hline
+Modelos de Linguagem (LLMs) & Família Gemini (integrada ao Antigravity) & Assistência na elaboração de especificações, planos técnicos, contratos OpenAPI/JSON Schema, suítes TDD e implementação sob revisão humana obrigatória (\textit{human-in-the-loop}). \\
+\hline
+Simulador Externo & \texttt{system-api-mock} (\textit{Metrika} -- Python 3.11 / FastAPI / SQLite) e Mailpit & Reprodução fiel da API REST/JWT da empresa terceirizada (sem \textit{webhooks}) e captura local de e-mails SMTP em ambiente de desenvolvimento. \\
+\hline
+Versionamento e CI & Git, GitHub (\textit{Pull Requests}) e GitHub Actions & Segregação rigorosa entre a linha de base pré-SpecKit e as \textit{branches} das especificações \texttt{001}--\texttt{007}, com execução automática de \texttt{mvn test} e validação de \textit{Composes}. \\
+\hline
+Registro Científico & Repositório \texttt{tcc1} (\texttt{Documentos auxiliares/} + \LaTeX/\texttt{abnTeX2}) & Persistência versionada do Diário de Bordo, relato técnico da ferramenta, 7 ADRs, planilha de métricas de qualidade e redação da monografia em padrão ABNT. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{quadro}
+
+Ressalta-se que, no protocolo experimental adotado, os modelos de linguagem não operam de forma irrestrita: cada transição de fase do SDD (ratificação ou emenda da \textit{Constitution}, aprovação da especificação funcional, aprovação do plano técnico e validação das tarefas) exige revisão explícita dos autores humanos, assegurando autoria intelectual, controle de qualidade e rastreabilidade científica das decisões.
+
+% ------------------------------------------------------------------------
+\section{Organização do Trabalho}
+\label{sec:organizacao}
+
+Nesta etapa voltada à concepção do \textit{backend} e à investigação metodológica, o texto encontra-se organizado em três capítulos estruturantes, acrescidos de referências bibliográficas e apêndices técnicos:
+\begin{itemize}
+    \item \textbf{Capítulo~\ref{cap:introducao} -- Introdução:} apresenta o contexto metrológico industrial, o problema real adotado como objeto de observação do SDD, os objetivos, a delimitação do escopo no \textit{backend}, a stack arquitetural proposta e o conjunto de ferramentas firmadas;
+    \item \textbf{Capítulo~\ref{cap:metodologia-sdd} -- Metodologia \textit{Specification-Driven Development} (SDD) e Fundamentação Teórica:} realiza um apanhado aprofundado sobre o SDD, suas raízes na Engenharia de Software, seus princípios fundamentais, seu ciclo operacional com agentes de IA e os conceitos arquiteturais e normativos que sustentam a solução industrial;
+    \item \textbf{Capítulo~\ref{cap:desenvolvimento-backend} -- Desenvolvimento do Backend sob a Metodologia SDD:} relata, com base nos registros primários armazenados em \texttt{Documentos auxiliares/}, a execução completa do estudo empírico sobre o \texttt{fabrica-backend}, detalhando a linha de base pré-SpecKit, a governança via \textit{Constitution} e ADRs, a evolução incremental das sete especificações, os resultados de validação automatizada e ao vivo e a avaliação comparativa crítica do uso do SDD.
+\end{itemize}
