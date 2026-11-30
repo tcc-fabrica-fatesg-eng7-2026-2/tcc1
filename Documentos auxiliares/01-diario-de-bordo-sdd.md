@@ -268,3 +268,22 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - **Cobertura de Requisitos (`FR-001`–`FR-016`):** 16/16 (**100%**).
    - **Cobertura de Campos com Restrições (`data-model.md`):** 81/81 campos das 7 entidades explicitamente citados (**100%**).
    - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).
+
+
+---
+
+## Sessão 03 (Conclusão) — 2026-11-30 — Implementação TDD (`/speckit-implement`) da `003-agendamento-certificados`
+
+### Execução e Evidências Empíricas
+1. **Setup e Foundational:**
+   - Novo módulo `scheduling-service` adicionado ao POM pai multi-módulo (`Spring Boot 3.2.0`, `Java 21`, porta `8083`, `scheduling_db`).
+   - Implementadas 7 entidades JPA (`InstrumentoSnapshot`, `DepartamentoSnapshot`, `TerceirizadaSnapshot`, `InstrumentadorSnapshot`, `AgendamentoCalibracao`, `CertificadoCalibracao`, `EventoProcessado`), 7 repositórios, segurança JWT stateless + RFC 7807 e infraestrutura Kafka produtor/consumidor em JSON puro.
+2. **Ciclo TDD — RED → GREEN:**
+   - **RED:** `5` suítes executadas — `1` verde (`HealthControllerTest`) e `4` falhando conforme esperado (`404`/timeout consumidor) antes da implementação.
+   - **Implementação:** 9 DTOs, 6 Services (`SnapshotSyncService`, `PainelVencimentoService`, `AgendamentoService`, `VencimentoMonitorService`, `SagaOrchestratorService`, `CertificadoService`), 2 Consumidores Kafka (`CqrsSnapshotConsumer`, `IntegrationEventConsumer`) e 4 Controllers (`/painel/vencimentos` + `/cronograma`, `/monitoramento/executar`, `/agendamentos` + ações, `/certificados` + `/validar`).
+   - **GREEN (`mvn test -B` em todo o monorepo):**
+     - `IAM Service`: **13/13** verdes
+     - `Equipment Service`: **8/8** verdes
+     - `Scheduling Service`: **5/5** verdes (incluindo `@EmbeddedKafka` ponta a ponta em 7 tópicos cobrindo CQRS, `BookExternalCalibrationCommand`, `BookingSucceeded`, entrega duplicada idempotente de `CertificateCollected`, encadeamento de certificado anterior, recálculo de `dataProximaCalibracao` e emissão de `CalibrationConcluded`).
+     - **Total monorepo:** `26/26` verdes na **1ª tentativa GREEN**, `0` erros de compilação e `0` retrabalhos pós-codificação (**BUILD SUCCESS** em 65s).
+3. **Fechamento:** Todas as 26 tarefas marcadas `[X]` em `specs/003-agendamento-certificados/tasks.md`.

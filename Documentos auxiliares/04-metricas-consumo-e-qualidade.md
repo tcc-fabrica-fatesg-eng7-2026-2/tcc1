@@ -22,7 +22,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 | 2026-11-29 | `003-agendamento-certificados` | `specify` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/003-agendamento-certificados/spec.md` (16 FRs, 4 USs, 5 SCs), `checklists/requirements.md` (16/16 OK) | 4 *(fallback sem terceirizada padrão, unicidade de agendamento aberto, idempotência via EventoProcessado, imutabilidade pós-validação)* | 0 | N/A *(fase de especificação)* | Spec 100% agnóstica de tecnologia cobrindo todas as colunas de calibração/certificado da `AN-NR-MAN-1001` |
 | 2026-11-29 | `003-agendamento-certificados` | `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `plan.md`, `research.md`, `data-model.md`, `contracts/scheduling-openapi.yaml` (11 paths), `contracts/scheduling-events.json` (5 eventos Saga), `quickstart.md` | 0 *(alinhado integralmente às Specs 001/002 e já travando contrato da Spec 004)* | 0 | N/A *(fase de planejamento)* | Constitution Check aprovado pré e pós-design; contratos OpenAPI 3.1 e JSON Schema validados |
 | 2026-11-29 | `003-agendamento-certificados` | `tasks` + `analyze` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/003-agendamento-certificados/tasks.md` (26 tarefas TDD) + relatório `/speckit-analyze` | 0 *(cobertura 100%: 16/16 FRs, 81/81 campos do data-model, 0 issues)* | 0 | N/A *(pré-implementação)* | Pronto para `/speckit-implement` |
-| *(próxima)* | `003-agendamento-certificados` | `implement` | — | — | — | — | — | — | — | Aguardando início |
+| 2026-11-30 | `003-agendamento-certificados` | `implement` | Gemini (Antigravity) | 1 | *(preencher do painel)* | Novo módulo `scheduling-service` completo (7 entidades, 7 repos, 9 DTOs, 6 services, 2 consumidores Kafka, 5 controllers, 5 suítes de teste), `tasks.md` (26/26 `[X]`) | 0 *(zero novas ambiguidades na codificação)* | 0 | **26 / 26** monorepo *(13 iam + 8 equipment + 5 scheduling)* | RED (1/5) → GREEN (5/5 + 26/26 monorepo) na 1ª passagem sem erros de compilação |
 | *(futura)* | `004-integracao-terceirizada` | `specify` → `implement` | — | — | — | — | — | — | — | ACL REST/JWT + Polling no Metrika (`system-api-mock`) |
 
 ---
@@ -41,7 +41,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 ## 3. Indicadores Consolidados (Atualizar ao Final de Cada Spec)
 
-- **Total de Specs concluídas:** `2 / 4` (`001-iam-instrumentadores` e `002-cadastros-equipamentos` concluídas)
+- **Total de Specs concluídas:** `3 / 4` (`001`, `002` e `003` concluídas)
 - **Total de ADRs registrados:** `4`
 - **Total de ambiguidades resolvidas antes do código:** `22`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
