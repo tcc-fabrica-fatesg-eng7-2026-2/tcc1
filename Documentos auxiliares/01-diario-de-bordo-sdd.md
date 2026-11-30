@@ -204,3 +204,21 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - **Cobertura de Requisitos (`FR-001`–`FR-016`):** 16/16 (**100%**).
    - **Cobertura de Campos com Restrições (`data-model.md`):** 100% dos campos das 7 entidades (`Filial`, `Departamento`, `EmpresaTerceirizada`, `Instrumento`, `ParametroMetadado`, `ParametroValor`, `ParametroListaValores`) explicitamente citados.
    - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).
+
+
+---
+
+## Sessão 02 (Conclusão) — 2026-11-29 — Implementação TDD (`/speckit-implement`) da `002-cadastros-equipamentos`
+
+### Execução e Evidências Empíricas
+1. **Phase 1 & 2 (Setup e Foundational):**
+   - `equipment-service/pom.xml` migrado para o POM pai multi-módulo (`Spring Boot 3.2.0`, `Java 21`) com `security`, `validation`, `jjwt`, `postgresql`, `spring-kafka`, `h2` (`test`).
+   - Implementados 7 modelos JPA (`Filial`, `Departamento`, `EmpresaTerceirizada`, `Instrumento` com 26 campos da `AN-NR-MAN-1001`, `ParametroMetadado`, `ParametroValor`, `ParametroListaValores`), 7 repositórios JPA, segurança JWT stateless (`JwtTokenValidator` + `JwtAuthenticationFilter` + `SecurityConfig` RFC 7807), `GlobalExceptionHandler` RFC 7807 e infraestrutura Kafka pós-commit nos 4 tópicos CQRS.
+2. **TDD RED → GREEN:**
+   - Na tentativa RED, detectou-se imediatamente conflito de bean legado (`messaging/KafkaProducerConfig.java` antigo vs `config/KafkaProducerConfig.java` novo), prontamente removido.
+   - Implementados todos os 15 DTOs, `ParametroSeeder`, `FilialService`/`Controller`, `DepartamentoService`/`Controller`, `TerceirizadaService`/`Controller`, `InstrumentoService`/`Controller` e `ParametroService`/`Controller`.
+   - **Execução completa do monorepo (`mvn test -B`):**
+     - `IAM Service`: **13/13** testes passando (`0` falhas, `0` erros, `0` skips).
+     - `Equipment Service`: **8/8** suítes de testes passando (`0` falhas, `0` erros, `0` skips), incluindo `@EmbeddedKafka` validando publicação nos 4 tópicos (`equipment.tenant.events`, `equipment.department.events`, `equipment.vendor.events`, `equipment.instrument.events`) inclusive para instrumentos de agendamento **manual**.
+     - **Total monorepo:** `21/21` verdes na primeira passagem GREEN (**BUILD SUCCESS** em 53s), **0 erros de compilação** e **0 retrabalhos pós-codificação**.
+3. **Fechamento:** Todas as 29 tarefas marcadas `[X]` em `specs/002-cadastros-equipamentos/tasks.md`.
