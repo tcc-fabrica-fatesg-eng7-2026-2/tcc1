@@ -287,3 +287,16 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
      - `Scheduling Service`: **5/5** verdes (incluindo `@EmbeddedKafka` ponta a ponta em 7 tópicos cobrindo CQRS, `BookExternalCalibrationCommand`, `BookingSucceeded`, entrega duplicada idempotente de `CertificateCollected`, encadeamento de certificado anterior, recálculo de `dataProximaCalibracao` e emissão de `CalibrationConcluded`).
      - **Total monorepo:** `26/26` verdes na **1ª tentativa GREEN**, `0` erros de compilação e `0` retrabalhos pós-codificação (**BUILD SUCCESS** em 65s).
 3. **Fechamento:** Todas as 26 tarefas marcadas `[X]` em `specs/003-agendamento-certificados/tasks.md`.
+
+
+---
+
+## Sessão 04 — 2026-11-30 — Especificação (`/speckit-specify`) da `004-integracao-terceirizada`
+
+### Objetivo da Etapa
+- Executar `/speckit-specify` para o quarto e último microserviço do backend (`integration-service`): Camada Anticorrupção (ACL) para o sistema da empresa terceirizada (`system-api-mock` / Metrika), abertura idempotente de calibrações, rotina de polling em segundo plano para coleta de certificados, trilha de auditoria/falhas e ponto de extensão para futura exportação ERP.
+
+### Ações Executadas
+1. Criação da branch `004-integracao-terceirizada` a partir de `003-agendamento-certificados`.
+2. Inspeção direta dos routers (`calibracoes.py`, `equipamentos.py`) e do seed do `system-api-mock` para validar regras de negócio reais do mock (ex.: obrigatoriedade de `cliente_id` quando `classificacao = 30`, envelope `data`/`meta`, `situacao = 99` + campo `certificado`).
+3. Redação de `specs/004-integracao-terceirizada/spec.md` (4 User Stories P1–P3, 6 Edge Cases, 13 Requisitos Funcionais `FR-001`–`FR-013`, 4 Entidades-Chave e 5 Critérios Mensuráveis `SC-001`–`SC-005`) e validação 16/16 em `checklists/requirements.md`.
