@@ -1,0 +1,59 @@
+% ========================================================================
+% APÊNDICE B — CATÁLOGO DE CONTRATOS REST E TÓPICOS KAFKA
+% ========================================================================
+\chapter{Catálogo Consolidado de Contratos REST e Tópicos Apache Kafka}
+\label{ap:contratos}
+
+Este apêndice resume os principais contratos síncronos expostos pelo \texttt{api-gateway} (\texttt{:8080}) sob o prefixo \texttt{/api/v1} -- que servirão diretamente ao futuro \textit{frontend} -- e os tópicos assíncronos trafegados no barramento Apache Kafka.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Principais rotas REST versionadas expostas pelo \texttt{api-gateway} (\texttt{:8080})}
+\label{quad:catalogo-rest}
+\scriptsize
+\begin{tabularx}{\textwidth}{|L{2.85cm}|L{5.5cm}|Y|}
+\hline
+\textbf{Serviço Destino} & \textbf{Prefixos / Rotas Principais} & \textbf{Finalidade e Controle de Acesso} \\
+\hline
+\texttt{api-gateway} & \texttt{GET /api/v1/health} & Saúde da camada de borda (pública). \\
+\hline
+\texttt{iam-service} & \texttt{/api/v1/auth/\{login,refresh,me\}}, \texttt{/api/v1/\allowbreak instrumentadores/**} & Autenticação JWT (\texttt{login}/\texttt{refresh} públicos) e gestão de instrumentadores (\texttt{ADMINISTRADOR}). \\
+\hline
+\texttt{equipment-service} & \texttt{/api/v1/\{filiais,departamentos,\allowbreak terceirizadas,instrumentos,parametros\}}, \texttt{POST /api/v1/instrumentos/importacao} & Cadastros mestres multi-filial, parâmetros dinâmicos e importação em lote \texttt{.xlsx}/\texttt{.csv} (\texttt{ADMINISTRADOR}). \\
+\hline
+\texttt{scheduling-service} & \texttt{/api/v1/painel/vencimentos}, \texttt{/api/v1/cronograma}, \texttt{/api/v1/agendamentos/**}, \texttt{/api/v1/certificados/**}, \texttt{POST /api/v1/\allowbreak monitoramento/executar} & Painel SQL paginado, aprovação/cancelamento/reenvio de agendamentos, validação metrológica e monitoramento (\texttt{ADMINISTRADOR}). \\
+\hline
+\texttt{integration-service} & \texttt{/api/v1/integracoes/**}, \texttt{GET /api/v1/\allowbreak integracoes/\{id\}/certificado/pdf}, \texttt{POST /api/v1/\allowbreak integracoes/sincronizar} & Trilha de auditoria externa, proxy autenticado de PDF e disparo manual de \textit{polling} (\texttt{ADMINISTRADOR}). \\
+\hline
+\texttt{notification-service} & \texttt{/api/v1/notificacoes/**}, \texttt{POST /api/v1/\allowbreak notificacoes/\{id\}/reenviar}, \texttt{/api/v1/\allowbreak canais-notificacao/**} & Consulta paginada do histórico de alertas, reenvio manual e CRUD de canais SMTP/Webhook (\texttt{ADMINISTRADOR}). \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base nos contratos OpenAPI~3.1 em \texttt{fabrica-backend/specs/} (2026).}
+\end{quadro}
+
+\begin{quadro}[!htb]
+\centering
+\caption{Tópicos e eventos assíncronos trafegados no barramento Apache Kafka}
+\label{quad:catalogo-kafka}
+\scriptsize
+\begin{tabularx}{\textwidth}{|L{4.8cm}|L{3.1cm}|Y|}
+\hline
+\textbf{Tópico Kafka} & \textbf{Produtor} & \textbf{Eventos / Comandos e Consumidores} \\
+\hline
+\texttt{iam.technician.events} & \texttt{iam-service} & \texttt{TechnicianCreated/Updated/Deactivated} $\rightarrow$ \texttt{scheduling-service} e \texttt{notification-service}. \\
+\hline
+\texttt{equipment.\{tenant, department, vendor, instrument\}.events} & \texttt{equipment-service} & Sincronização CQRS de filiais, departamentos, terceirizadas e instrumentos $\rightarrow$ \texttt{scheduling-service}. \\
+\hline
+\texttt{equipment.parameter.events} & \texttt{equipment-service} & \texttt{ParameterUpdated} (\texttt{DIAS\_ANTECEDENCIA\_AVISO}) $\rightarrow$ \texttt{scheduling-service}. \\
+\hline
+\texttt{scheduling.calibration.\allowbreak commands} & \texttt{scheduling-service} (Outbox) & \texttt{BookExternalCalibrationCommand} e \texttt{CancelExternalCalibrationCommand} $\rightarrow$ \texttt{integration-service}. \\
+\hline
+\texttt{scheduling.calibration.\allowbreak events} & \texttt{scheduling-service} (Outbox) & \texttt{CalibrationDueDetected} e \texttt{CalibrationConcluded} $\rightarrow$ \texttt{integration-service} (ERP) e \texttt{notification-service}. \\
+\hline
+\texttt{integration.calibration.\allowbreak events} e \texttt{integration.\allowbreak calibration.dlq} & \texttt{integration-service} (Outbox) & \texttt{BookingSucceeded}, \texttt{BookingFailed}, \texttt{BookingCancelled}, \texttt{CertificateCollected} e \texttt{BookingDeadLetter} $\rightarrow$ \texttt{scheduling-service} e \texttt{notification-service}. \\
+\hline
+\texttt{<topico>.DLT} & \texttt{DefaultError\allowbreak Handler} & Isolamento automático de mensagens irrecuperáveis após esgotamento de retentativas nos consumidores. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base nos \textit{JSON Schemas} em \texttt{fabrica-backend/specs/} (2026).}
+\end{quadro}

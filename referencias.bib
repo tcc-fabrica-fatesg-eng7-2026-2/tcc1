@@ -1,56 +1,271 @@
-@book{kleppmann2017,
-  author    = {Martin Kleppmann},
-  title     = {Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems},
-  publisher = {O'Reilly Media},
-  year      = {2017},
-  address   = {Sebastopol, CA},
-  edition   = {1}
+% ========================================================================
+% Opções ABNT NBR 10520:2023 + NBR 6023:2018 (evita colisão case-insensitive
+% do arquivo abntex2-options.bib padrão do TeX Live)
+% ========================================================================
+@ABNT-options{nbr10520-2023,
+  abnt-cite-style="(Author, YEAR)",
+  abnt-and-type="e",
+  abnt-emphasize="\textbf",
+  abnt-etal-text="\textit{et al.}",
+  abnt-etal-cite=3,
+  abnt-etal-list=3,
+  abnt-url-package="url",
+  key="aaaa"
 }
 
-@book{beck2003,
-  author    = {Kent Beck},
-  title     = {Test-Driven Development: By Example},
-  publisher = {Addison-Wesley Professional},
-  year      = {2003},
-  address   = {Boston, MA},
-  edition   = {1}
+@ABNT-options{abnt-url-package=url,
+  abnt-url-package="url",
+  key="aaab"
 }
 
-@book{richards2020,
+% ========================================================================
+% Referências Bibliográficas — Padrão ABNT NBR 6023:2018
+% ========================================================================
+
+% --- Bibliografia Base do Plano de TCC Assinado ---
+
+@book{evans2016ddd,
+  author    = {Eric Evans},
+  title     = {Domain-Driven Design},
+  subtitle  = {atacando as complexidades no coração do software},
+  edition   = {3},
+  address   = {Rio de Janeiro},
+  publisher = {Alta Books},
+  year      = {2016}
+}
+
+@book{fowler2006padroes,
+  author    = {Martin Fowler},
+  title     = {Padrões de arquitetura de aplicações corporativas},
+  address   = {Porto Alegre},
+  publisher = {Bookman},
+  year      = {2006}
+}
+
+@book{newman2015microsservicos,
+  author    = {Sam Newman},
+  title     = {Criando microsserviços},
+  subtitle  = {projetando sistemas com componentes menores e mais especializados},
+  address   = {São Paulo},
+  publisher = {Novatec},
+  year      = {2015}
+}
+
+@book{richards2020fundamentals,
   author    = {Mark Richards and Neal Ford},
-  title     = {Fundamentals of Software Architecture: An Engineering Approach},
+  title     = {Fundamentals of software architecture},
+  subtitle  = {an engineering approach},
+  address   = {Sebastopol},
   publisher = {O'Reilly Media},
-  year      = {2020},
-  address   = {Sebastopol, CA},
-  edition   = {1}
+  year      = {2020}
 }
 
-@manual{vim2012,
-  organization = {INMETRO},
-  title        = {Vocabul{\'a}rio Internacional de Metrologia: Conceitos fundamentais e gerais e termos associados (VIM 2012)},
-  address      = {Duque de Caxias, RJ},
-  year         = {2012},
-  edition      = {1}
+@book{vernon2016implementando,
+  author    = {Vaughn Vernon},
+  title     = {Implementando Domain-Driven Design},
+  address   = {Rio de Janeiro},
+  publisher = {Alta Books},
+  year      = {2016}
 }
 
-@manual{iso9001,
+@book{kleppmann2017ddia,
+  author    = {Martin Kleppmann},
+  title     = {Designing data-intensive applications},
+  subtitle  = {the big ideas behind reliable, scalable, and maintainable systems},
+  address   = {Sebastopol},
+  publisher = {O'Reilly Media},
+  year      = {2017}
+}
+
+% --- Engenharia de Software, Padrões Distribuídos, Contratos e TDD ---
+
+@book{richardson2018microservices,
+  author    = {Chris Richardson},
+  title     = {Microservices patterns},
+  subtitle  = {with examples in Java},
+  address   = {Shelter Island},
+  publisher = {Manning Publications},
+  year      = {2018}
+}
+
+@book{beck2003tdd,
+  author    = {Kent Beck},
+  title     = {Test-driven development},
+  subtitle  = {by example},
+  address   = {Boston},
+  publisher = {Addison-Wesley},
+  year      = {2003}
+}
+
+@article{meyer1992dbc,
+  author    = {Bertrand Meyer},
+  title     = {Applying ``Design by Contract''},
+  journal   = {Computer},
+  address   = {Los Alamitos},
+  volume    = {25},
+  number    = {10},
+  pages     = {40--51},
+  month     = oct,
+  year      = {1992}
+}
+
+@book{sommerville2019engenharia,
+  author    = {Ian Sommerville},
+  title     = {Engenharia de software},
+  edition   = {10},
+  address   = {São Paulo},
+  publisher = {Pearson Education do Brasil},
+  year      = {2019}
+}
+
+@book{nygard2018release,
+  author    = {Michael T. Nygard},
+  title     = {Release it!},
+  subtitle  = {design and deploy production-ready software},
+  edition   = {2},
+  address   = {Raleigh},
+  publisher = {Pragmatic Bookshelf},
+  year      = {2018}
+}
+
+@book{majors2022observability,
+  author    = {Charity Majors and Liz Fong-Jones and George Miranda},
+  title     = {Observability engineering},
+  subtitle  = {achieving production excellence},
+  address   = {Sebastopol},
+  publisher = {O'Reilly Media},
+  year      = {2022}
+}
+
+% --- Normas Técnicas de Metrologia, Qualidade e ABNT ---
+
+@manual{abnt2015iso9001,
   organization = {Associa{\c{c}}{\~a}o Brasileira de Normas T{\'e}cnicas},
-  title        = {{ABNT NBR ISO 9001}: Sistemas de gest{\~a}o da qualidade --- Requisitos},
+  org-short    = {ABNT},
+  title        = {{NBR ISO 9001}},
+  subtitle     = {sistemas de gestão da qualidade -- requisitos},
   address      = {Rio de Janeiro},
+  publisher    = {ABNT},
   year         = {2015}
 }
 
-@manual{iso17025,
+@manual{abnt2017iso17025,
   organization = {Associa{\c{c}}{\~a}o Brasileira de Normas T{\'e}cnicas},
-  title        = {{ABNT NBR ISO/IEC 17025}: Requisitos gerais para a compet{\^e}ncia de laborat{\'o}rios de ensaio e calibra{\c{c}}{\~a}o},
+  org-short    = {ABNT},
+  title        = {{NBR ISO/IEC 17025}},
+  subtitle     = {requisitos gerais para a competência de laboratórios de ensaio e calibração},
   address      = {Rio de Janeiro},
+  publisher    = {ABNT},
   year         = {2017}
 }
 
-@misc{sydle2024tdd,
-  author       = {{SYDLE}},
-  title        = {TDD: o que {\'e}, como funciona e quais as vantagens do Test-Driven Development?},
-  year         = {2024},
-  url          = {https://www.sydle.com/br/blog/tdd-675b48495e207065591797a3},
-  urlaccessdate = {12 nov. 2026}
+@manual{abnt2011nbr14724,
+  organization = {Associa{\c{c}}{\~a}o Brasileira de Normas T{\'e}cnicas},
+  org-short    = {ABNT},
+  title        = {{NBR 14724}},
+  subtitle     = {informação e documentação -- trabalhos acadêmicos -- apresentação},
+  address      = {Rio de Janeiro},
+  publisher    = {ABNT},
+  year         = {2011}
+}
+
+@manual{abnt2023nbr10520,
+  organization = {Associa{\c{c}}{\~a}o Brasileira de Normas T{\'e}cnicas},
+  org-short    = {ABNT},
+  title        = {{NBR 10520}},
+  subtitle     = {informação e documentação -- citações em documentos -- apresentação},
+  address      = {Rio de Janeiro},
+  publisher    = {ABNT},
+  year         = {2023}
+}
+
+% --- Metodologia Científica (DSR e Estudo de Caso) ---
+
+@book{dresch2015dsr,
+  author    = {Aline Dresch and Daniel Pacheco Lacerda and Antunes J{\'u}nior, Jos{\'e} Antonio Valle},
+  title     = {Design Science Research},
+  subtitle  = {método de pesquisa para avanço da ciência e tecnologia},
+  address   = {Porto Alegre},
+  publisher = {Bookman},
+  year      = {2015}
+}
+
+@book{wieringa2014dsm,
+  author    = {Roel J. Wieringa},
+  title     = {Design science methodology for information systems and software engineering},
+  address   = {Berlin},
+  publisher = {Springer},
+  year      = {2014}
+}
+
+@book{yin2015estudo,
+  author    = {Robert K. Yin},
+  title     = {Estudo de caso},
+  subtitle  = {planejamento e métodos},
+  edition   = {5},
+  address   = {Porto Alegre},
+  publisher = {Bookman},
+  year      = {2015}
+}
+
+% --- Especificações, Padrões e Documentação Oficial de Ferramentas ---
+
+@misc{github2025speckit,
+  organization  = {GitHub},
+  org-short     = {GitHub},
+  title         = {{Spec Kit}},
+  subtitle      = {toolkit for specification-driven development with AI coding agents},
+  year          = {2025},
+  url           = {https://github.com/github/spec-kit},
+  urlaccessdate = {29 nov. 2026}
+}
+
+@misc{openapi2021spec,
+  organization  = {OpenAPI Initiative},
+  org-short     = {OpenAPI Initiative},
+  title         = {{OpenAPI Specification}},
+  subtitle      = {version 3.1.0},
+  year          = {2021},
+  url           = {https://spec.openapis.org/oas/v3.1.0},
+  urlaccessdate = {29 nov. 2026}
+}
+
+@misc{nottingham2023rfc9457,
+  author        = {Mark Nottingham and Erik Wilde and Sanjay Dalal},
+  title         = {{RFC 9457}},
+  subtitle      = {problem details for HTTP APIs (obsoletes RFC 7807)},
+  publisher     = {Internet Engineering Task Force (IETF)},
+  year          = {2023},
+  url           = {https://datatracker.ietf.org/doc/html/rfc9457},
+  urlaccessdate = {29 nov. 2026}
+}
+
+@misc{opentelemetry2024spec,
+  organization  = {OpenTelemetry},
+  org-short     = {OpenTelemetry},
+  title         = {{OpenTelemetry Specification}},
+  subtitle      = {traces, metrics, logs and OTLP protocol},
+  publisher     = {Cloud Native Computing Foundation (CNCF)},
+  year          = {2024},
+  url           = {https://opentelemetry.io/docs/specs/otel/},
+  urlaccessdate = {30 nov. 2026}
+}
+
+@misc{spring2024boot,
+  organization  = {Spring},
+  org-short     = {Spring},
+  title         = {{Spring Boot and Spring Cloud Gateway Reference Documentation}},
+  year          = {2024},
+  url           = {https://docs.spring.io/spring-boot/docs/3.2.x/reference/html/},
+  urlaccessdate = {30 nov. 2026}
+}
+
+@misc{kafka2024docs,
+  organization  = {Apache Software Foundation},
+  org-short     = {Apache Software Foundation},
+  title         = {{Apache Kafka Documentation}},
+  subtitle      = {distributed event streaming platform ({KRaft} mode)},
+  year          = {2024},
+  url           = {https://kafka.apache.org/documentation/},
+  urlaccessdate = {30 nov. 2026}
 }

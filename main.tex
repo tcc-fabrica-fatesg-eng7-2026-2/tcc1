@@ -1,174 +1,199 @@
 % ------------------------------------------------------------------------
-% 1. CONFIGURAÇÃO DA CLASSE E PACOTES (Dependências)
+% Monografia de Trabalho de Conclusão de Curso (TCC) — Padrão ABNT (abnTeX2)
+% Faculdade SENAI Fatesg — Bacharelado em Engenharia de Software
+% Configuração: Fonte Arial (TeX Gyre Heros), oneside/openany, NBR 10520:2023
 % ------------------------------------------------------------------------
 \documentclass[
-	12pt,       % Tamanho da fonte
-	oneside,    % Impressão apenas frente (resolve o problema das folhas em branco)
-	a4paper,    % Tamanho do papel
-	english,    % Idioma adicional para o Abstract
-	brazilian   % Idioma principal do documento
+	12pt,          % Tamanho da fonte (ABNT NBR 14724)
+	openany,       % Capítulos podem iniciar em qualquer página (entrega digital)
+	oneside,       % Impressão/visualização em anverso (sem páginas em branco)
+	a4paper,       % Papel A4
+	chapter=TITLE, % Títulos de capítulos em caixa alta (ABNT NBR 6024)
+	english,       % Idioma secundário (Abstract)
+	brazilian      % Idioma principal (Português do Brasil)
 ]{abntex2}
 
-% Pacotes fundamentais
-\usepackage[T1]{fontenc}        % Seleção de códigos de fonte
-\usepackage{lmodern}            % Usa a fonte Latin Modern
-\usepackage[utf8]{inputenc}     % Codificação do documento
-\usepackage{microtype}          % Melhora a justificação
-\usepackage{graphicx}           % Para inclusão de figuras
-\usepackage[alf]{abntex2cite}   % Citações no padrão ABNT
-\usepackage{ragged2e}          % Permite comandos como \justifying
-\usepackage{indentfirst}        % Indenta o primeiro parágrafo de cada seção
-\usepackage{xcolor}             % Cores no texto
-\usepackage{tikz}               % Fluxogramas e diagramas
-\usetikzlibrary{positioning,arrows.meta}
+% --- Codificação, Idioma e Tipografia (Arial / TeX Gyre Heros) ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgheros}                         % Fonte métrica compatível com Arial
+\usepackage[scale=0.80]{tgcursor}            % Monospace compacto com suporte a negrito
+\renewcommand{\familydefault}{\sfdefault}    % Define sans-serif (Arial) como padrão
+\usepackage{microtype}
+\usepackage{indentfirst}                     % Recuo no primeiro parágrafo de cada seção
+\emergencystretch=2.5em                      % Evita overfull hbox com identificadores técnicos longos
 
-% ------------------------------------------------------------------------
-% 2. METADADOS DO TRABALHO
-% ------------------------------------------------------------------------
-\titulo{Gestão do ciclo de calibração metrológica: Uma abordagem orientada a eventos e escalabilidade}
-\autor{
-    Daniel Douglas Melo Gomes Neto\\
-    José Carlos Vaz Felipe\\
-    Lucas Alves Dos Reis\\
-    Pedro Henrique Pereira Medeiros Spíndola}
-\local{Goiânia, GO}
+% --- Tabelas, Quadros, Figuras e Matemática ---
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}                        % Tabelas no padrão IBGE (sem bordas verticais)
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{caption}
+
+% --- Diagramas Vetoriais (TikZ) ---
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+
+% --- Código-Fonte e Contratos (JSON / YAML / Bash) ---
+\usepackage{listings}
+\lstset{
+	basicstyle=\ttfamily\footnotesize,
+	breaklines=true,
+	frame=single,
+	rulecolor=\color{black!30},
+	backgroundcolor=\color{black!3},
+	numbers=left,
+	numberstyle=\tiny\color{black!55},
+	xleftmargin=1.5em,
+	framexleftmargin=1.2em,
+	showstringspaces=false,
+	inputencoding=utf8,
+	extendedchars=true,
+	literate={á}{{\'a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+	         {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1
+	         {ç}{{\c{c}}}1 {Á}{{\'A}}1 {Ã}{{\~A}}1 {É}{{\'E}}1 {Í}{{\'I}}1
+	         {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1
+}
+
+% --- Citações e Referências (ABNT NBR 10520:2023 + NBR 6023:2018) ---
+\usepackage[alf, no-abnt-option-file]{abntex2cite}
+
+% --- Configuração de Margens, Espaçamento e Parágrafo (ABNT NBR 14724) ---
+\setlrmarginsandblock{3cm}{2cm}{*}           % Esquerda 3cm, Direita 2cm
+\setulmarginsandblock{3cm}{2cm}{*}           % Superior 3cm, Inferior 2cm
+\checkandfixthelayout
+
+\setlength{\parindent}{1.25cm}               % Recuo de parágrafo padrão ABNT
+\setlength{\parskip}{0.0cm}                  % Sem espaço extra entre parágrafos
+\OnehalfSpacing                              % Espaçamento 1,5 no texto principal
+
+% --- Configuração de Legendas (ABNT: título acima, fonte abaixo) ---
+\captionsetup{
+	font=small,
+	labelfont=bf,
+	labelsep=endash,
+	justification=centering
+}
+
+% --- Definição de Ambiente Customizado para QUADROS (ABNT / IBGE) ---
+\newcommand{\quadroname}{Quadro}
+\newcommand{\listofquadrosname}{Lista de quadros}
+\newfloat[chapter]{quadro}{loq}{\quadroname}
+\newlistof{listofquadros}{loq}{\listofquadrosname}
+\newlistentry{quadro}{loq}{0}
+\setfloatadjustment{quadro}{\centering}
+\counterwithout{quadro}{chapter}
+\renewcommand{\cftquadroname}{\quadroname\space}
+\renewcommand*{\cftquadroaftersnum}{\hfill--\hfill}
+
+% Numeração contínua de figuras e tabelas (padrão ABNT usual em monografias)
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+
+% Coluna tabularx com alinhamento à esquerda sem hifenização excessiva
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% --- Metadados do Trabalho (Plano de TCC Assinado — SENAI Fatesg, 2026) ---
+\titulo{Desenvolvimento de Aplicação para Gestão de Certificados de Calibração: Avaliação do Uso de Specification-Driven Development (SDD) em Soluções Industriais}
+\autor{%
+	Daniel Douglas Melo Gomes Neto\\
+	José Carlos Vaz Felipe\\
+	Lucas Alves Dos Reis\\
+	Pedro Henrique Pereira Medeiros Spíndola%
+}
+\local{Goiânia}
 \data{2026}
 \orientador{Prof. Ramyres Aquino}
 \instituicao{%
-  Faculdade SENAI Fatesg
+	Faculdade SENAI Fatesg\\
+	Curso de Bacharelado em Engenharia de Software%
 }
-\tipotrabalho{Trabalho de Conclusão de Curso}
-\preambulo{Documentação do Projeto de Software apresentada como trabalho de conclusão de curso à Faculdade SENAI Fatesg, para obtenção do título de Graduado em Engenharia de Software.}
+\tipotrabalho{Monografia (Trabalho de Conclusão de Curso)}
+\preambulo{Trabalho de Conclusão de Curso apresentado à Faculdade SENAI Fatesg como requisito parcial para obtenção do título de Bacharel em Engenharia de Software.}
 
-% ------------------------------------------------------------------------
-% 3. ESTRUTURA DO DOCUMENTO
-% ------------------------------------------------------------------------
+% --- Aparência dos Links PDF (hyperref já carregado pelo abntex2) ---
+\makeatletter
+\hypersetup{
+	pdftitle={\@title},
+	pdfauthor={Daniel Douglas Melo Gomes Neto; José Carlos Vaz Felipe; Lucas Alves Dos Reis; Pedro Henrique Pereira Medeiros Spíndola},
+	pdfsubject={Trabalho de Conclusão de Curso — Engenharia de Software — SENAI Fatesg},
+	pdfkeywords={Specification-Driven Development, SDD, Calibração de Instrumentos, Microsserviços, Apache Kafka, Engenharia de Software},
+	colorlinks=true,
+	linkcolor=black,
+	citecolor=black,
+	filecolor=black,
+	urlcolor=black,
+	bookmarksdepth=4
+}
+\makeatother
+
+% ========================================================================
+% INÍCIO DO DOCUMENTO
+% ========================================================================
 \begin{document}
 
-\frenchspacing 
+\selectlanguage{brazilian}
+\frenchspacing
+\citeoption{nbr10520-2023}                   % NBR 10520:2023: (Sobrenome, Ano) em minúsculas
 
-% --- ELEMENTOS PRÉ-TEXTUAIS ---
-% Página 1: Capa
+% ------------------------------------------------------------------------
+% ELEMENTOS PRÉ-TEXTUAIS
+% ------------------------------------------------------------------------
 \imprimircapa
+\imprimirfolhaderosto*
 
-% Página 2: Folha de Rosto
-\imprimirfolhaderosto
+\input{pre_textuais/folha_aprovacao}
+\input{pre_textuais/resumo_abstract}
 
-% Página 3: Folha de Aprovação
-\begin{folhadeaprovacao}
-  \begin{center}
-    {\ABNTEXchapterfont\large\imprimirautor}
-
-    \vspace*{\fill}\vspace*{\fill}
-    {\ABNTEXchapterfont\bfseries\Large\imprimirtitulo}
-    \vspace*{\fill}
-  \end{center}
-
-  \noindent\justifying\imprimirpreambulo
-  \vspace*{\fill}
-
-  \noindent Trabalho aprovado. Goiânia, \_\_ de \_\_\_\_\_\_\_\_\_\_ de \_\_\_\_.
-
-   \vspace{0.5cm}
-   \begin{center}
-     \textbf{Banca Examinadora}
-   \end{center}
-
-   \assinatura{\textbf{Prof. Dr. Xxxxx} \\ Faculdade SENAI Fatesg}
-   \assinatura{\textbf{Prof. Ms. Xxx} \\ Faculdade SENAI Fatesg}
-   \assinatura{\textbf{Prof. Esp. Xxxx} \\ Faculdade SENAI Fatesg}
-
-  \begin{center}
-    \vspace*{0.5cm}
-    {\large\imprimirlocal}
-    \par
-    {\large\imprimirdata}
-    \vspace*{1cm}
-  \end{center}
-\end{folhadeaprovacao}
-
-% Página 4: Agradecimentos
-\begin{agradecimentos}
-Deixamos aqui nossos agradecimentos:
-
-À Faculdade SENAI Fatesg, pela oportunidade de desenvolver nossa formação acadêmica e profissional.
-
-À nossa orientadora, Ramyres, por nos orientar e indicar os caminhos durante o desenvolvimento deste trabalho.
-
-Aos professores, por compartilharem seus conhecimentos e experiências, contribuindo para a nossa formação acadêmica e profissional.
-
-Aos alunos que participaram diretamente do projeto, pela disponibilidade e colaboração, fundamentais para o desenvolvimento deste estudo.
-
-A Deus, sempre.
-
-Por fim, agradecemos a todos aqueles que, direta ou indiretamente, contribuíram para a realização deste trabalho.
-\end{agradecimentos}
-
-% Página 5: Resumo
-\setlength{\absparsep}{18pt} % Espaço entre os parágrafos de resumo
-\begin{resumo}
-O controle do ciclo metrológico e a realização periódica da calibração de instrumentos de medição industriais são importantes para garantir a qualidade e a confiabilidade dos processos industriais, além de atender às exigências de normas como a ISO 9001 e a ISO/IEC 17025. Em muitas empresas, esse controle ainda é realizado por meio de planilhas eletrônicas e processos manuais, o que pode gerar dificuldades no acompanhamento dos instrumentos, erros na conferência de certificados e problemas na organização das informações necessárias para auditorias. Diante desse cenário, o presente trabalho de conclusão de curso tem como objetivo desenvolver um sistema computacional para centralizar e automatizar o gerenciamento da calibração de instrumentos de medição, permitindo acompanhar prazos, certificados e informações relacionadas ao ciclo metrológico. Para isso, são aplicadas práticas de engenharia de software no desenvolvimento da solução, considerando aspectos como organização da arquitetura, confiabilidade dos dados e possibilidade de expansão do sistema. Como resultado, busca-se demonstrar como a utilização de uma solução informatizada pode contribuir para melhorar o controle metrológico, reduzir atividades manuais e facilitar o acesso às informações necessárias para a gestão da qualidade e a realização de auditorias.
-
-\textbf{Palavras-chave}: Metrologia industrial. Gestão da qualidade. Sistema computacional. Engenharia de software. Calibração de instrumentos.
-\end{resumo}
-
-% Página 6: Abstract
-\begin{resumo}[Abstract]
- \begin{otherlanguage*}{english}
-   The control of the metrological cycle and the periodic calibration of industrial measuring instruments are important to ensure the quality and reliability of industrial processes, as well as to meet the requirements of standards such as ISO 9001 and ISO/IEC 17025. In many companies, this control is still carried out through electronic spreadsheets and manual processes, which can lead to difficulties in monitoring instruments, errors in certificate verification, and problems organizing the information required for audits. In this context, this undergraduate thesis aims to develop a software system to centralize and automate the management of measuring instrument calibration, enabling the monitoring of deadlines, certificates, and information related to the metrological cycle. To achieve this, software engineering practices are applied throughout the development of the solution, considering aspects such as architectural organization, data reliability, and system scalability. As a result, the study seeks to demonstrate how the use of a computerized solution can contribute to improving metrological control, reducing manual activities, and facilitating access to information required for quality management and auditing processes.
-
-   \textbf{Keywords}: Industrial metrology. Quality management. Software system. Software engineering. Instrument calibration.
- \end{otherlanguage*}
-\end{resumo}
-
-% Página 7: Lista de Ilustrações
+% Lista de Figuras
 \pdfbookmark[0]{\listfigurename}{lof}
 \listoffigures*
 \cleardoublepage
 
-% Página 8: Lista de Tabelas e Lista de Abreviaturas/Siglas
+% Lista de Quadros
+\pdfbookmark[0]{\listofquadrosname}{loq}
+\listofquadros*
+\cleardoublepage
+
+% Lista de Tabelas
 \pdfbookmark[0]{\listtablename}{lot}
 \listoftables*
 \cleardoublepage
 
-% Lista de Siglas
-\begin{siglas}
-  \item[ABNT] Associação Brasileira de Normas Técnicas
-  \item[EDA] \textit{Event-Driven Architecture} (Arquitetura Orientada a Eventos)
-  \item[FATESG] Faculdade de Tecnologia SENAI Goiás
-  \item[IEC] \textit{International Electrotechnical Commission} (Comissão Eletrotécnica Internacional)
-  \item[ISO] \textit{International Organization for Standardization} (Organização Internacional de Normalização)
-  \item[NBR] Norma Brasileira
-  \item[OCR] \textit{Optical Character Recognition} (Reconhecimento Óptico de Caracteres)
-  \item[SENAI] Serviço Nacional de Aprendizagem Industrial
-  \item[TCC] Trabalho de Conclusão de Curso
-  \item[TDD] \textit{Test-Driven Development} (Desenvolvimento Guiado por Testes)
-  \item[VIM] Vocabulário Internacional de Metrologia
-\end{siglas}
+% Lista de Abreviaturas e Siglas
+\input{pre_textuais/siglas}
 
-% Página 9: Sumário
+% Sumário
 \pdfbookmark[0]{\contentsname}{toc}
 \tableofcontents*
 \cleardoublepage
 
-% --- ELEMENTOS TEXTUAIS ---
+% ------------------------------------------------------------------------
+% ELEMENTOS TEXTUAIS (Escopo Atual: Backend + Metodologia SDD)
+% ------------------------------------------------------------------------
 \textual
 
-% Capítulos
 \include{capitulos/01_introducao}
-\include{capitulos/02_objetivos}
-\include{capitulos/03_teoria_base}
-\include{capitulos/04_desenvolvimento}
-\include{capitulos/05_resultados}
-\include{capitulos/06_conclusao}
+\include{capitulos/02_metodologia_sdd}
+\include{capitulos/03_desenvolvimento_backend}
 
-% --- ELEMENTOS PÓS-TEXTUAIS ---
+% ------------------------------------------------------------------------
+% ELEMENTOS PÓS-TEXTUAIS
+% ------------------------------------------------------------------------
 \postextual
 
-% Referências bibliográficas (se tiver referencias.bib)
-\ifx\relax\undefined
-\else
 \bibliography{referencias}
-\fi
+
+\begin{apendicesenv}
+\partapendices
+\include{pos_textuais/apendice_a_adrs}
+\include{pos_textuais/apendice_b_contratos}
+\end{apendicesenv}
 
 \end{document}

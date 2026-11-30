@@ -1,0 +1,284 @@
+% ========================================================================
+% CAPÍTULO 3 — DESENVOLVIMENTO DO BACKEND SOB A METODOLOGIA SDD
+% ========================================================================
+\chapter{Desenvolvimento do Backend sob a Metodologia SDD}
+\label{cap:desenvolvimento-backend}
+
+Este capítulo documenta empiricamente a aplicação da metodologia \textit{Specification-Driven Development} (SDD) na construção completa do ecossistema \textit{backend} (\texttt{fabrica-backend}). Todos os relatos, decisões arquiteturais, métricas quantitativas e evidências de validação aqui consolidados derivam diretamente dos registros primários mantidos de forma versionada no repositório \texttt{tcc1/Documentos auxiliares/} -- compreendendo o Diário de Bordo SDD, o relato técnico do \textit{GitHub Spec Kit}, os sete \textit{Architectural Decision Records} (\texttt{ADR-001} a \texttt{ADR-007}), a planilha de métricas de qualidade e o comparativo entre a linha de base pré-SpecKit e o ciclo guiado por especificações.
+
+% ------------------------------------------------------------------------
+\section{Diagnóstico da Linha de Base Pré-SpecKit e dos Insumos Industriais}
+\label{sec:diagnostico-baseline}
+
+Antes da adoção formal do SDD, realizou-se uma auditoria rigorosa dos insumos de negócio e do estado inicial do repositório \texttt{fabrica-backend} (\textit{branch} \texttt{main} até o \textit{commit} \texttt{ab0d54f} e \textit{branch} \texttt{feature/scheduling-service} preservada em estado de trabalho em andamento no \textit{commit} \texttt{9f3aba5}). Essa caracterização estabeleceu a linha de base empírica necessária para avaliar o impacto da metodologia \cite{yin2015estudo}.
+
+\subsection{Análise Quantitativa da Planilha Industrial \texttt{AN-NR-MAN-1001}}
+
+A inspeção programática da planilha operacional \texttt{AN-NR-MAN-1001 v~07 -- Registro de Calibração} permitiu dimensionar com precisão o domínio metrológico real a ser automatizado, conforme sintetizado na Tabela~\ref{tab:planilha-insumo}.
+
+\begin{table}[!htb]
+\centering
+\caption{Composição quantitativa da planilha operacional \texttt{AN-NR-MAN-1001 v~07}}
+\label{tab:planilha-insumo}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{5.1cm}rY@{}}
+\toprule
+\textbf{Dimensão Analisada} & \textbf{Qtd.} & \textbf{Observação / Composição} \\
+\midrule
+Instrumentos na aba \texttt{SEMESTRAL} & 561 & Periodicidade padrão de 180 dias \\
+Instrumentos na aba \texttt{ANUAL} & 662 & Periodicidade padrão de 365 dias \\
+\textbf{Total de instrumentos ativos} & \textbf{1.223} & \textbf{100\% do inventário metrológico} \\
+Abas estruturais na planilha & 6 & \texttt{SEMESTRAL}, \texttt{ANUAL}, \texttt{REVISÃO}, \texttt{Planilha1}, \texttt{APOIO}, \texttt{Plan1} \\
+Colunas operacionais por registro & 32 & TAG, faixas, criticidade (PCC/PPRO/Norma), datas, erros, SAP \\
+Áreas / Departamentos fabris & 8 & Almoxarifado, Atomatados, Cereais, Instrumentação, Lab., Logística, Moagem, Utilidades \\
+Cores de etiqueta de identificação & 4 & Vermelha, Verde, Branca e Plaqueta \\
+Empresas terceirizadas calibradoras & 2 & Suporty e Toledo \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores a partir da análise da planilha \texttt{AN-NR-MAN-1001 v~07} (2026).}
+\end{table}
+
+\subsection{Divergências Identificadas na Linha de Base Pré-SpecKit}
+
+O exame da implementação anterior à introdução do \textit{GitHub Spec Kit} revelou cinco fragilidades estruturais graves que já comprometiam a evoluibilidade do sistema antes da adoção do SDD:
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Fragmentação de \textit{build} e versões:} o arquivo \texttt{pom.xml} da raiz encontrava-se desconectado em Spring Boot \texttt{4.1.0} com erro de grafia no identificador (\texttt{com.calibratiom-schedule}), enquanto os submódulos \texttt{iam-service} e \texttt{equipment-service} operavam isoladamente em Spring Boot \texttt{3.2.0} com banco em memória H2;
+    \item \textbf{Suposição inválida sobre \textit{webhooks} externos:} a documentação preliminar pressupunha o recebimento de certificados da empresa terceirizada via \textit{webhook}; contudo, a inspeção dos controladores do simulador \texttt{system-api-mock} (\textit{Metrika}, construído a partir da engenharia reversa das telas reais em \texttt{crowler-telas}) comprovou que a API externa é puramente REST síncrona e não dispõe de \textit{webhooks}, exigindo coleta via \textit{polling} em segundo plano;
+    \item \textbf{Defeitos de segurança e omissão funcional no \texttt{iam-service}:} o módulo possuía apenas \texttt{POST /api/auth/login} e \texttt{/refresh}, sem filtro de validação de \textit{token} (\texttt{JwtAuthenticationFilter}) para rotas autenticadas, sem diferenciação entre \textit{access} e \textit{refresh token}, com senha inicial de 5 caracteres (\texttt{"admin"}) e sem operações CRUD de instrumentadores;
+    \item \textbf{Modelagem incompleta no \texttt{equipment-service}:} havia apenas o \textit{endpoint} \texttt{POST /api/instrumentos}, tratando \texttt{area} como texto livre (sem entidade \texttt{Departamento}), omitindo campos críticos da \texttt{AN-NR-MAN-1001} e publicando eventos Kafka somente para instrumentos de agendamento automático -- tornando invisíveis os instrumentos de agendamento manual;
+    \item \textbf{Ausência de contratos formais e interrupção em estado WIP:} não existiam arquivos OpenAPI nem esquemas JSON de eventos Kafka, as respostas de erro retornavam texto puro sem padronização e a \textit{branch} \texttt{feature/scheduling-service} encontrava-se interrompida com alterações não versionadas misturando documentação e código parcial.
+\end{enumerate}
+
+% ------------------------------------------------------------------------
+\section{Implantação do \textit{GitHub Spec Kit} e Governança Arquitetural}
+\label{sec:governanca-sdd}
+
+Para estabelecer um marco científico inequívoco entre o desenvolvimento pré-SDD e o ciclo orientado por especificações, preservou-se o estado anterior da \textit{branch} \texttt{feature/scheduling-service} no \textit{commit} WIP \texttt{9f3aba5} e criou-se a \textit{branch} \texttt{sdd/speckit-setup} a partir da \texttt{main} (\texttt{ADR-001}). A ferramenta \textit{GitHub Spec Kit} (\texttt{specify-cli 1.4.6.dev0}) foi inicializada em modo \textit{brownfield} sobre o repositório existente por meio do comando:
+
+\begin{lstlisting}[language=bash, caption={Inicialização do \textit{GitHub Spec Kit} no repositório \texttt{fabrica-backend}}, label={lst:specify-init}]
+specify init --here --integration agy --script sh --force --non-interactive
+\end{lstlisting}
+
+Durante esse procedimento, registrou-se a primeira evidência operacional relevante sobre a ferramenta: embora o diagnóstico \texttt{specify check} exibisse o rótulo amigável \textit{Antigravity}, a opção \texttt{--integration antigravity} foi rejeitada pela CLI com erro de integração desconhecida; a inspeção do pacote revelou a chave canônica \texttt{agy}. A inicialização bem-sucedida instalou a infraestrutura em \texttt{.specify/} (templates oficiais, \textit{scripts} de validação e memória da constituição) e as nove \textit{skills} nativas do agente em \texttt{.agents/skills/speckit-*}, sem sobrescrever qualquer código Java pré-existente.
+
+Como o template padrão do Spec Kit assume originalmente um repositório monolítico simples, a equipe adaptou a governança para uma arquitetura multi-módulo distribuída mediante a estratégia de \textbf{uma \textit{Constitution} global na raiz e especificações numeradas por \textit{Bounded Context} ou iniciativa transversal} (\texttt{001} a \texttt{007}). A \texttt{Constitution v1.0.0} fixou sete princípios inegociáveis -- posteriormente evoluídos de forma controlada para a \textbf{\texttt{Constitution v1.1.0}} via emenda \texttt{MINOR} (\texttt{ADR-007}):
+\begin{enumerate}[label=\textbf{P\Roman*:}]
+    \item \textit{Specification-First \& Contract-Driven Development} (contratos OpenAPI e JSON Schema antes do código);
+    \item Isolamento estrito de \textit{Bounded Contexts} e \textit{Database-per-Service} (cinco microsserviços independentes, \texttt{api-gateway} \textit{stateless} e biblioteca técnica \texttt{fabrica-platform-common} isenta de domínio);
+    \item Comunicação assíncrona orientada a eventos via Apache Kafka (CQRS + \textit{Saga} + \textit{Transactional Outbox} + DLT);
+    \item Qualidade verificável por TDD (\textit{Red--Green--Refactor} obrigatório em toda história de usuário);
+    \item Segurança por padrão, isolamento multi-filial, sanitização de segredos e erros em RFC~9457;
+    \item Resiliência e Camada Anticorrupção (ACL) sobre integrações externas (\textit{Metrika} e notificações);
+    \item Rastreabilidade científica contínua no repositório \texttt{tcc1/Documentos auxiliares/}.
+\end{enumerate}
+
+Todas as decisões estruturais de alto impacto foram formalizadas em sete \textit{Architectural Decision Records} (\texttt{ADR-001} a \texttt{ADR-007}), sintetizados no Quadro~\ref{quad:adrs-resumo} e detalhados no Apêndice~\ref{ap:adrs}.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Síntese dos sete registros de decisão arquitetural (\texttt{ADR-001} a \texttt{ADR-007})}
+\label{quad:adrs-resumo}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{1.5cm}|L{4.0cm}|Y|}
+\hline
+\textbf{ID} & \textbf{Decisão Arquitetural} & \textbf{Justificativa e Impacto Principal} \\
+\hline
+\texttt{ADR-001} & Adoção do Spec Kit na \texttt{main} (\texttt{sdd/speckit-setup}) & Preserva linha de base histórica (\texttt{9f3aba5}), aproveita base inicial e unifica governança via \textit{Constitution} única. \\
+\hline
+\texttt{ADR-002} & Topologia inicial de 4 microsserviços + Kafka & Alinha-se a DDD e \textit{Database-per-Service}; desacopla ERP SAP via evento futuro \texttt{CalibrationConcluded}. \\
+\hline
+\texttt{ADR-003} & Stack Java 21 + Spring Boot 3.2.x + PostgreSQL / H2 & Elimina conflito \texttt{4.1.0} vs. \texttt{3.2.0}; PostgreSQL em desenvolvimento via Docker Compose e H2 + \texttt{@EmbeddedKafka} em testes. \\
+\hline
+\texttt{ADR-004} & Integração \textit{Metrika} via REST + \textit{Polling} em segundo plano & Corrige suposição pré-SDD de \textit{webhook} inexistente no mock; alinha-se literalmente ao objetivo do plano de TCC. \\
+\hline
+\texttt{ADR-005} & Observabilidade OTel + Grafana LGTM (\texttt{dev} vs. \texttt{prod}) & Correlação de \textit{traces}, métricas e logs \texttt{ERROR}-only com mascaramento duplo e \textit{Composes} segregados. \\
+\hline
+\texttt{ADR-006} & Hardening pós-revisão sênior e \texttt{fabrica-platform-common} & Introduz Flyway, \textit{Transactional Outbox}, DLT, ShedLock, paginação SQL sem \texttt{N+1}, perfis \texttt{prod} \textit{fail-fast}, Dockerfiles e CI. \\
+\hline
+\texttt{ADR-007} & Emenda \texttt{v1.1.0}: \texttt{api-gateway}, \texttt{notification-service} e fechamento do fluxo & Unifica entrada na porta \texttt{8080}, adiciona alertas SMTP/Webhook (\texttt{notification\_db}), proxy PDF, \texttt{DELETE} externo, rigor metrológico e importação \texttt{.xlsx}/\texttt{.csv}. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \texttt{tcc1/Documentos auxiliares/03-registro-decisoes-adrs/} (2026).}
+\end{quadro}
+
+% ------------------------------------------------------------------------
+\section{Arquitetura Resultante e Evolução Incremental por Especificações}
+\label{sec:arquitetura-evolucao}
+
+A arquitetura \textit{backend} materializada ao final das sete especificações SDD é apresentada na Figura~\ref{fig:arquitetura-backend}. O ecossistema consolida um monorepo Maven de sete módulos operando sobre a rede Docker \texttt{fabrica-net}, com cinco bancos PostgreSQL isolados, barramento Apache Kafka em modo KRaft (sem ZooKeeper), simulador \textit{Metrika}, servidor SMTP local Mailpit e ponto único de exposição no \texttt{api-gateway} (\texttt{:8080}).
+
+\begin{figure}[!htb]
+\centering
+\caption{Arquitetura distribuída resultante do ecossistema \textit{backend} (\texttt{fabrica-backend})}
+\label{fig:arquitetura-backend}
+\input{figuras/fig02_arquitetura_backend}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{figure}
+
+O Quadro~\ref{quad:bounded-contexts} mapeia os limites de contexto, a segregação de persistência e os fluxos de eventos entre os módulos construídos sob a \texttt{Constitution v1.1.0}.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Mapeamento dos contextos delimitados (\textit{Bounded Contexts}), bancos isolados e contratos assíncronos}
+\label{quad:bounded-contexts}
+\scriptsize
+\begin{tabularx}{\textwidth}{|L{2.85cm}|L{2.15cm}|L{4.0cm}|Y|}
+\hline
+\textbf{Módulo / Porta} & \textbf{Banco} & \textbf{Tópicos Publicados} & \textbf{Tópicos Consumidos e Responsabilidade} \\
+\hline
+\texttt{api-gateway} (\texttt{:8080}) & \textit{Stateless} & -- & Roteamento para os 5 serviços, pré-validação JWT (\texttt{401}), \textit{rate limit} (\texttt{429}), fallback (\texttt{503}), CORS e \texttt{X-Correlation-Id}. \\
+\hline
+\texttt{iam-service} (\texttt{:8081}) & \texttt{iam\_db} & \texttt{iam.technician.events} & Autenticação JWT (\texttt{ACCESS}/\texttt{REFRESH}), RBAC, isolamento multi-filial e CRUD de instrumentadores. \\
+\hline
+\texttt{equipment-service} (\texttt{:8082}) & \texttt{equipment\_db} & \texttt{equipment.\{tenant, department, vendor, instrument, parameter\}.events} & Filiais, departamentos, terceirizadas, instrumentos (\texttt{AN-NR-MAN-1001}), parâmetros dinâmicos e importação \texttt{.xlsx}/\texttt{.csv}. \\
+\hline
+\texttt{scheduling-service} (\texttt{:8083}) & \texttt{scheduling\_db} & \texttt{scheduling.calibration.\allowbreak commands}, \texttt{scheduling.\allowbreak calibration.events} & Consome 6 tópicos CQRS + \texttt{integration.\allowbreak calibration.events}; painel SQL, monitor de prazos, Saga (\textit{Outbox}) e validação de certificados. \\
+\hline
+\texttt{integration-service} (\texttt{:8084}) & \texttt{integration\_db} & \texttt{integration.calibration.\allowbreak events}, \texttt{integration.\allowbreak calibration.dlq} & Consome comandos e \texttt{CalibrationConcluded}; ACL \textit{Metrika} (agendar, \texttt{DELETE}, \textit{polling}, proxy PDF) e auditoria ERP. \\
+\hline
+\texttt{notification-service} (\texttt{:8085}) & \texttt{notification\_db} & -- & Consome \texttt{iam.technician.events}, \texttt{scheduling.\allowbreak calibration.events} e \texttt{integration.\allowbreak calibration.events}; alertas SMTP e Webhook HTTP. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{quadro}
+
+\subsection{Síntese das Sete Especificações Executadas (\texttt{Specs 001} a \texttt{007})}
+
+Cada especificação percorreu rigorosamente o ciclo completo \texttt{specify} $\rightarrow$ \texttt{plan} $\rightarrow$ \texttt{tasks} $\rightarrow$ \texttt{analyze} (100\% de cobertura verificada antes do código) $\rightarrow$ \texttt{implement} (TDD):
+
+\begin{enumerate}[label=\textbf{Spec 00\arabic*:}]
+    \item \textbf{\texttt{001-iam-instrumentadores} (18 FRs, 34 tarefas):} estruturou o POM pai multi-módulo (\texttt{Java 21} / \texttt{Spring Boot 3.2.0}), criou o \texttt{docker-compose.yml} inicial e implementou integralmente o \texttt{iam-service} com filtro JWT real, separação \texttt{ACCESS}/\texttt{REFRESH}, proteção contra auto-inativação ou inativação do último administrador ativo, bloqueio imediato de contas inativadas e publicação pós-\textit{commit} no tópico \texttt{iam.technician.events}.
+    \item \textbf{\texttt{002-cadastros-equipamentos} (16 FRs, 29 tarefas):} modelou as 7 entidades de cadastro aderentes aos 1.223 instrumentos da \texttt{AN-NR-MAN-1001}, substituiu a string livre \texttt{area} pela entidade \texttt{Departamento}, introduziu bloqueio referencial (\texttt{HTTP 409}) na inativação lógica, implementou parâmetros configuráveis com precedência filial $\rightarrow$ global e passou a publicar eventos CQRS em quatro tópicos para \textit{todos} os instrumentos (automáticos e manuais).
+    \item \textbf{\texttt{003-agendamento-certificados} (16 FRs, 26 tarefas):} construiu do zero o \texttt{scheduling-service} com projeções CQRS locais, painel de vencimentos, rotina de monitoramento de prazos (com \textit{fallback} seguro para \texttt{PENDENTE\_APROVACAO} quando instrumento automático não possui terceirizada padrão), unicidade de agendamento aberto por instrumento, idempotência via tabela \texttt{eventos\_processados}, encadeamento de certificado anterior e validação técnica imutável disparando \texttt{CalibrationConcluded}.
+    \item \textbf{\texttt{004-integracao-terceirizada} (13 FRs, 24 tarefas):} implementou o \texttt{integration-service} como Camada Anticorrupção sobre o contrato real do \textit{Metrika} usando \texttt{RestClient} nativo \cite{spring2024boot}, com cache \textit{thread-safe} de \textit{token}, reautenticação transparente em \texttt{HTTP 401}, retentativas com \textit{backoff} em \texttt{5xx}, \texttt{Idempotency-Key} na abertura, rotina de \textit{polling} com isolamento transacional por item, DLQ e testes contra servidor HTTP real embarcado (\texttt{FakeMetrikaServer}).
+    \item \textbf{\texttt{005-observabilidade-otel-grafana} (15 FRs, 23 tarefas):} instrumentou toda a plataforma em padrão OpenTelemetry (OTLP), propagando o cabeçalho W3C \texttt{traceparent} através de HTTP, \texttt{KafkaTemplate} (\texttt{setObservationEnabled(true)}), consumidores Kafka e \texttt{RestClient.Builder}. Adicionou sete métricas customizadas de domínio (\texttt{fabrica.*}), política de dupla contenção de logs para \texttt{ERROR}/\texttt{CRITICAL} com mascaramento de credenciais e pilhas Docker Compose segregadas para desenvolvimento e produção (\texttt{dev} com \textit{sampling} 100\%; \texttt{prod} com rede interna isolada, \textit{tail-based sampling} e credenciais obrigatórias), conforme ilustrado na Figura~\ref{fig:observabilidade-lgtm}.
+    \item \textbf{\texttt{006-hardening-arquitetural-producao} (16 FRs, 22 tarefas):} originada de uma revisão crítica de Engenharia de Software Sênior pós-integração das cinco primeiras especificações, converteu dez achados de prontidão para produção em requisitos formais SDD: extração do módulo técnico puro \texttt{fabrica-platform-common}, unificação do envelope \texttt{\{data, meta\}} e \texttt{HTTP 500} RFC~9457, migrações versionadas com Flyway (\texttt{V1\_\_init.sql}) e índice único parcial, refatoração do \texttt{PainelVencimentoService} para filtragem/paginação SQL em lote (reduzindo de aproximadamente 2.447 consultas em memória para 4 consultas fixas por página sobre os 1.223 instrumentos), \textit{Transactional Outbox}, \texttt{DefaultErrorHandler} + \texttt{.DLT}, guarda temporal \texttt{updatedAt} no CQRS, ShedLock JDBC, perfis \texttt{application-prod.yml} \textit{fail-fast}, \textit{Dockerfiles} \textit{non-root} e \textit{pipeline} CI no GitHub Actions.
+    \item \textbf{\texttt{007-gateway-notificacoes-fechamento-fluxo} (18 FRs, 28 tarefas):} após auditoria de completude funcional ponta a ponta e emenda \texttt{Constitution v1.1.0}, fechou cinco lacunas práticas do fluxo metrológico -- (i) proxy autenticado de PDF do certificado, (ii) propagação de cancelamento via Outbox (\texttt{CancelExternalCalibrationCommand} $\rightarrow$ \texttt{DELETE} no Metrika $\rightarrow$ \texttt{StatusIntegracao.CANCELADA}), (iii) rigor metrológico garantindo que \texttt{dataProximaCalibracao} avance exclusivamente na validação \texttt{APROVADO} (com abertura de agendamento corretivo opcional em \texttt{REPROVADO}), (iv) sincronização dinâmica de \texttt{DIAS\_ANTECEDENCIA\_AVISO} via \texttt{equipment.parameter.events} e (v) importador em lote \texttt{.xlsx}/\texttt{.csv} para a \texttt{AN-NR-MAN-1001} + \texttt{docker-compose.stack.yml} unificado -- além de introduzir os dois novos módulos \texttt{api-gateway} (\texttt{:8080}) e \texttt{notification-service} (\texttt{:8085}, SMTP/Mailpit + Webhook HTTP).
+\end{enumerate}
+
+O fluxo ponta a ponta resultante da \textit{Saga} de calibração, cancelamento e validação metrológica é ilustrado na Figura~\ref{fig:saga-calibracao}.
+
+\begin{figure}[!htb]
+\centering
+\caption{Fluxo distribuído da \textit{Saga} de calibração, coleta por \textit{polling}, cancelamento e validação metrológica}
+\label{fig:saga-calibracao}
+\input{figuras/fig03_saga_calibracao}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\caption{Arquitetura de observabilidade distribuída OpenTelemetry + Grafana LGTM com contenção de logs \texttt{ERROR}-only}
+\label{fig:observabilidade-lgtm}
+\input{figuras/fig04_observabilidade_lgtm}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{figure}
+
+% ------------------------------------------------------------------------
+\section{Evidências Empíricas de Validação e Qualidade do Backend}
+\label{sec:evidencias-validacao}
+
+Ao término da implementação das sete especificações, executou-se a validação automatizada integral de todo o monorepo (\texttt{mvn test -B}) e a checagem sintática e de políticas \textit{fail-fast} dos quatro arquivos Docker Compose (\texttt{docker-compose.yml}, \texttt{docker-compose.stack.yml}, \texttt{docker-compose.observability.dev.yml} e \texttt{docker-compose.observability.prod.yml}). A Tabela~\ref{tab:volumetria-testes} consolida a volumetria de código-fonte e os resultados da suíte de testes automatizados por módulo.
+
+\begin{table}[!htb]
+\centering
+\caption{Volumetria de código Java e resultados da suíte de testes automatizados por módulo (\texttt{mvn test -B})}
+\label{tab:volumetria-testes}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrrrr@{}}
+\toprule
+\textbf{Módulo Maven} & \textbf{Prod.} & \textbf{Teste} & \textbf{Testes} & \textbf{Falhas} & \textbf{Tempo (s)} \\
+\midrule
+\texttt{fabrica-platform-common} & 5 & 1 & 4 & 0 & 2,2 \\
+\texttt{iam-service} & 33 & 6 & 13 & 0 & 19,4 \\
+\texttt{equipment-service} & 56 & 9 & 10 & 0 & 19,9 \\
+\texttt{scheduling-service} & 69 & 11 & 18 & 0 & 32,0 \\
+\texttt{integration-service} & 53 & 14 & 18 & 0 & 24,5 \\
+\texttt{notification-service} & 34 & 1 & 2 & 0 & 18,7 \\
+\texttt{api-gateway} & 8 & 1 & 7 & 0 & 11,3 \\
+\midrule
+\textbf{Total Consolidado (7 módulos)} & \textbf{258} & \textbf{43} & \textbf{72} & \textbf{0} & \textbf{128,0} \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores a partir da execução do reactor Maven (\texttt{BUILD SUCCESS}, 15.114 LOC de produção e 5.591 LOC de testes, totalizando 20.705 LOC) (2026).}
+\end{table}
+
+As suítes automatizadas exercitam cenários realistas de integração sem dependência de infraestrutura externa: mensageria Kafka completa com \texttt{@EmbeddedKafka} (incluindo roteamento de mensagens corrompidas para \texttt{.DLT} e \textit{Transactional Outbox}), servidor HTTP real embutido simulando o \textit{Metrika} (\texttt{FakeMetrikaServer}), servidor HTTP real de destino para \textit{webhooks} no \texttt{notification-service}, serviço \textit{downstream} embarcado validando roteamento/JWT/\textit{rate limit}/fallback no \texttt{api-gateway}, além de leitura real de planilhas \texttt{.xlsx} com Apache POI.
+
+Adicionalmente, conduziu-se um \textbf{teste ao vivo ponta a ponta} com todos os contêineres da pilha de infraestrutura (\texttt{postgres:16-alpine}, \texttt{apache/kafka:3.7.0}) e de observabilidade (\texttt{otel-collector-contrib:0.114.0}, \texttt{tempo:2.6.1}, \texttt{prometheus:v2.55.1}, \texttt{loki:3.2.1} e \texttt{grafana:11.3.0}) executando simultaneamente junto aos microsserviços. A validação comprovou a correlação de um único \texttt{trace\_id} (\texttt{4b2d982d6c83a5b4\allowbreak cd242a147c06128f}) encadeando \textbf{11 \textit{spans}} distribuídos através de requisição HTTP no \texttt{scheduling-service} $\rightarrow$ Kafka (\texttt{scheduling.\allowbreak calibration.commands}) $\rightarrow$ \texttt{integration-service} $\rightarrow$ chamada externa ao \textit{Metrika} $\rightarrow$ Kafka (\texttt{integration.calibration.events} + DLQ) $\rightarrow$ compensação na \textit{Saga}. No Loki, 100\% dos logs ingeridos corresponderam ao nível \texttt{ERROR} (zero registros \texttt{DEBUG}/\texttt{INFO}/\texttt{WARN} e zero vazamentos de credenciais), todos correlacionados ao mesmo identificador de rastreamento. Esse teste ao vivo também capturou e corrigiu prontamente duas especificidades operacionais de versão: a \textit{flag} CLI OTLP do Prometheus \texttt{v2.55.1} (\texttt{--enable-feature=\allowbreak otlp-write-receiver}) e o sufixo \texttt{\_milliseconds\_*} exportado pelo \texttt{micrometer-registry-otlp} nos painéis Grafana.
+
+% ------------------------------------------------------------------------
+\section{Avaliação Empírica da Metodologia SDD: Resultados e Análise Crítica}
+\label{sec:avaliacao-sdd}
+
+Para responder diretamente à questão norteadora desta pesquisa, a Tabela~\ref{tab:metricas-sdd} consolida os indicadores coletados em cada uma das sete especificações executadas sob SDD, conforme registrado em \texttt{04-metricas-consumo-e-qualidade.md}.
+
+\begin{table}[!htb]
+\centering
+\caption{Indicadores empíricos consolidados por especificação do ciclo SDD (\texttt{Specs 001}--\texttt{007})}
+\label{tab:metricas-sdd}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}Yrrrrrr@{}}
+\toprule
+\textbf{Especificação / Etapa} & \textbf{FRs} & \textbf{Edge} & \textbf{Tasks} & \textbf{Ambig.} & \textbf{Retrab.} & \textbf{Testes} \\
+\midrule
+Setup + \texttt{Constitution v1.0.0} & -- & -- & -- & 5 & 0 & -- \\
+\texttt{001-iam-instrumentadores} & 18 & 5 & 34 & 7 & 0 & 13 / 13 \\
+\texttt{002-cadastros-equipamentos} & 16 & 6 & 29 & 6 & 0 & 21 / 21 \\
+\texttt{003-agendamento-certificados} & 16 & 6 & 26 & 4 & 0 & 26 / 26 \\
+\texttt{004-integracao-terceirizada} & 13 & 6 & 24 & 3 & 0 & 33 / 33 \\
+\texttt{005-observabilidade-otel-grafana} & 15 & 6 & 23 & 3 & 0 & 41 / 41 \\
+\texttt{006-hardening-arquitetural-producao} & 16 & 6 & 22 & 10 & 0 & 56 / 56 \\
+\texttt{007-gateway-notificacoes-fechamento} & 18 & 6 & 28 & 8 & 0 & 72 / 72 \\
+\midrule
+\textbf{Total Consolidado (7/7 Specs)} & \textbf{112} & \textbf{41} & \textbf{186} & \textbf{46} & \textbf{0} & \textbf{72 / 72} \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \texttt{tcc1/Documentos auxiliares/04-metricas-consumo-e-qualidade.md} (2026).}
+\end{table}
+
+Os números evidenciam um padrão consistente ao longo de todas as iterações: \textbf{46 ambiguidades, riscos técnicos e achados arquiteturais} foram detectados e resolvidos \textit{antes} da codificação (durante as fases de governança, especificação, pesquisa \textit{brownfield}, modelagem contratual e análise cruzada), resultando em \textbf{zero retrabalhos arquiteturais pós-codificação} e \textbf{zero regressões funcionais} em um repositório que cresceu de dois serviços parciais para sete módulos e 20.705 linhas de código Java acompanhadas por 61 artefatos formais em \texttt{specs/}.
+
+O Quadro~\ref{quad:comparativo-antes-depois} sintetiza o contraste direto entre o estágio anterior à metodologia e o resultado após a conclusão das sete especificações SDD.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Comparativo empírico entre a linha de base pré-SpecKit e o desenvolvimento guiado por SDD}
+\label{quad:comparativo-antes-depois}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{3.1cm}|Y|Y|}
+\hline
+\textbf{Dimensão Avaliada} & \textbf{Fase Pré-SpecKit (\texttt{ab0d54f} / \texttt{9f3aba5})} & \textbf{Fase SDD com Spec Kit (\texttt{Specs 001}--\texttt{007})} \\
+\hline
+Governança técnica e \textit{build} & Implícita; divergência entre \texttt{pom.xml} raiz (\texttt{4.1.0}) e módulos (\texttt{3.2.0}); respostas de erro em texto puro. & Explícita na \texttt{Constitution v1.1.0}; POM multi-módulo unificado (\texttt{3.2.0}); RFC~9457, JWT/RBAC/CORS, Flyway e \texttt{prod} \textit{fail-fast}. \\
+\hline
+Contratos REST e mensageria & Ausentes; eventos publicados somente para instrumentos automáticos em tópico \textit{ad hoc}. & OpenAPI~3.1 (\texttt{\{data, meta\}}), JSON Schemas Kafka, \textit{Transactional Outbox}, \texttt{.DLT} e guarda temporal CQRS antes do código. \\
+\hline
+Aderência ao domínio real & Omissão de \texttt{Departamento}, de CRUD de instrumentadores e suposição incorreta de \textit{webhook} no \textit{Metrika}. & 100\% aderente aos 1.223 instrumentos da \texttt{AN-NR-MAN-1001} (importação \texttt{.xlsx}/\texttt{.csv}), ao REST/\textit{polling}/\texttt{DELETE}/PDF do \textit{Metrika} e alertas SMTP/Webhook. \\
+\hline
+Rastreabilidade e testes & Testes pontuais sem vínculo formal a critérios de aceitação. & 112/112 FRs e 41 casos de borda cobertos por 72/72 testes automatizados em TDD nos 7 módulos + 4 \textit{Composes} validados. \\
+\hline
+Previsibilidade e retrabalho & \texttt{scheduling-service} interrompido em estado WIP misturado a rascunhos de documentação. & 186/186 tarefas executadas em ordem determinística; 46 ambiguidades resolvidas pré-código; 0 retrabalhos arquiteturais. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \texttt{tcc1/Documentos auxiliares/05-comparativo-antes-vs-sdd.md} (2026).}
+\end{quadro}
+
+\subsection{Defeitos Sutis Capturados pelo Ciclo TDD}
+
+Sob rigor metodológico, é essencial distinguir a ausência de \textit{retrabalho arquitetural} da inexistência absoluta de defeitos de implementação. Durante a execução das suítes TDD das Especificações \texttt{006} e \texttt{007}, três nuances técnicas sutis foram detectadas automaticamente antes de qualquer \textit{commit}:
+\begin{enumerate}[label=\alph*)]
+    \item \textbf{Guarda temporal de \textit{snapshots} (\texttt{Spec 006}):} na implementação inicial de \texttt{SnapshotSyncService}, a inicialização padrão \texttt{updatedAt = Instant.now()} no construtor de entidades novas fazia a checagem de obsolescência descartar eventos inéditos com carimbo alguns milissegundos anterior; a falha foi imediatamente exposta por \texttt{SchedulingKafkaSagaIntegrationTest} e corrigida restringindo a guarda a registros já persistidos;
+    \item \textbf{Sombreamento de configuração no \texttt{api-gateway} (\texttt{Spec 007}):} a presença de um \texttt{application.yml} em \texttt{src/test/resources/} sombreava o arquivo de produção, ocultando as rotas declarativas reais nos testes; sua substituição por \texttt{@TestPropertySource} restabeleceu o teste direto das rotas produtivas;
+    \item \textbf{Mapeamento de falhas de rede no Reactor Netty (\texttt{Spec 007}):} o teste de indisponibilidade \textit{downstream} revelou que erros de resolução DNS/conexão no Netty propagam subclasses de \texttt{java.io.IOException}, levando ao ajuste preciso no \texttt{GatewayErrorWebExceptionHandler} para garantir resposta \texttt{HTTP 503} em \texttt{application/problem+json}.
+\end{enumerate}
+
+\subsection{Análise Crítica da Ferramenta e Ameaças à Validade}
+
+A experiência empírica evidenciou tanto fortalezas quanto limitações concretas do \textit{GitHub Spec Kit} no estado atual de maturidade (\texttt{1.4.6.dev0}):
+\begin{itemize}
+    \item \textbf{Pontos fortes:} o mecanismo de \textit{Scope Guard} na constituição evita que agentes generativos iniciem codificação prematura; a compatibilidade \textit{brownfield} permite adotar SDD sobre bases legadas sem destruí-las; e o ciclo \texttt{analyze} + TDD transforma especificações em critérios executáveis verificáveis;
+    \item \textbf{Limitações e fricções observadas:} discrepância de nomenclatura na CLI não interativa (\textit{Antigravity} vs. \texttt{agy}); templates originalmente orientados a aplicações monolíticas, demandando adaptação estrutural explícita para monorepos multi-módulo; necessidade de disciplina humana contínua para atualizar a documentação de métricas; e ausência de registro automatizado do consumo de \textit{tokens} por fase diretamente pela CLI da ferramenta.
+\end{itemize}
+
+Por fim, reconhecem-se como \textbf{ameaças à validade} deste recorte empírico: (i) trata-se de um estudo de caso único em contexto acadêmico assistido por IA, o que recomenda cautela na generalização estatística para equipes corporativas de grande porte; (ii) a validação externa ocorreu sobre o simulador \textit{Metrika} e sem ambiente produtivo do ERP SAP; e (iii) a camada \textit{frontend} será incorporada em etapa posterior, momento em que se avaliará se os ganhos de previsibilidade observados no \textit{backend} se reproduzem na construção de interfaces de usuário consumindo os contratos OpenAPI já estabilizados.

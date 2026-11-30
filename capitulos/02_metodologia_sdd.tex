@@ -1,0 +1,114 @@
+% ========================================================================
+% CAPÍTULO 2 — METODOLOGIA SDD E FUNDAMENTAÇÃO TEÓRICA
+% ========================================================================
+\chapter{Metodologia \texorpdfstring{\textit{Specification-Driven Development}}{Specification-Driven Development} (SDD) e Fundamentação Teórica}
+\label{cap:metodologia-sdd}
+
+A construção de sistemas distribuídos confiáveis em domínios regulados exige a convergência entre rigor metodológico na definição de requisitos e solidez arquitetural na implementação dos serviços. Este capítulo apresenta um estudo aprofundado sobre a metodologia \textit{Specification-Driven Development} (SDD) -- suas raízes conceituais na Engenharia de Software, seus princípios estruturantes, seu ciclo operacional contemporâneo e sua relação com o desenvolvimento assistido por inteligência artificial --, articulando-a, em seguida, aos pilares teóricos que fundamentam a arquitetura \textit{backend} construída: metrologia industrial, \textit{Domain-Driven Design}, microsserviços orientados a eventos e observabilidade distribuída.
+
+% ------------------------------------------------------------------------
+\section{Origens e Evolução Conceitual do SDD}
+\label{sec:origens-sdd}
+
+Embora a expressão \textit{Specification-Driven Development} tenha ganhado projeção recente no contexto de ferramentas de codificação assistida por agentes de IA \cite{github2025speckit}, seus fundamentos derivam de quatro décadas de consolidação da Engenharia de Software voltada à redução da ambiguidade antes da escrita de código.
+
+Na Engenharia de Requisitos clássica, \citeonline{sommerville2019engenharia} demonstra que defeitos introduzidos durante o levantamento e a especificação de requisitos constituem a parcela mais onerosa de corrigir em estágios avançados do projeto, uma vez que se propagam para a arquitetura, para a persistência e para os contratos de integração. Como resposta a essa fragilidade, \citeonline{meyer1992dbc} formalizou o paradigma \textit{Design by Contract} (DbC), segundo o qual módulos de software devem interagir mediante contratos explícitos de pré-condições, pós-condições e invariantes, eliminando suposições implícitas entre produtores e consumidores.
+
+Na década seguinte, \citeonline{beck2003tdd} consolidou o \textit{Test-Driven Development} (TDD), propondo que especificações executáveis de comportamento (testes automatizados) precedam o código de produção em ciclos curtos de \textit{Red--Green--Refactor}. Em paralelo, com a disseminação de arquiteturas orientadas a serviços e microsserviços, emergiu a prática de \textit{Contract-First API Design}, na qual interfaces síncronas e assíncronas são previamente formalizadas por meio de especificações legíveis por máquina, como \textit{OpenAPI} \cite{openapi2021spec}, \textit{JSON Schema} e padrões de erro estruturado como a \citeonline{nottingham2023rfc9457}.
+
+O SDD contemporâneo sintetiza essas vertentes em uma disciplina unificada para a era do desenvolvimento assistido por LLMs. Conforme a proposta do \citeonline{github2025speckit}, quando equipes utilizam agentes generativos por meio de instruções informais e efêmeras -- prática coloquialmente conhecida como \textit{vibe coding} --, a intenção de negócio se perde no histórico conversacional, gerando inconsistências entre módulos, violações silenciosas de arquitetura e alto índice de retrabalho. O SDD inverte essa dinâmica ao elevar a especificação versionada ao papel de artefato primário e vinculante: o código deixa de ser o lugar onde decisões arquiteturais são improvisadas e passa a ser uma projeção verificável da especificação aprovada.
+
+% ------------------------------------------------------------------------
+\section{Princípios Fundamentais do \textit{Specification-Driven Development}}
+\label{sec:principios-sdd}
+
+A partir da síntese da literatura de engenharia orientada a contratos \cite{meyer1992dbc, sommerville2019engenharia, richards2020fundamentals} e do modelo operacional do \citeonline{github2025speckit}, identificam-se seis princípios estruturantes que caracterizam a metodologia SDD:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Especificação como fonte única de verdade (\textit{Single Source of Truth}):} requisitos funcionais, casos de borda, regras de domínio, modelos de dados e contratos de integração residem em artefatos estruturados e versionados junto ao repositório de código. Toda divergência entre o comportamento implementado e a especificação é tratada como defeito ou demanda emenda formal do artefato;
+    \item \textbf{Governança arquitetural explícita via \textit{Constitution}:} antes de especificar funcionalidades individuais, o projeto estabelece uma constituição técnica imutável por padrão, contendo princípios inegociáveis (isolamento de contexto, padrões de segurança, política de erros, disciplina de testes e restrições de \textit{stack}). Alterações nessa constituição exigem versionamento semântico e justificativa documentada, operando como um \textit{Scope Guard} que impede erosão arquitetural;
+    \item \textbf{Separação estrita entre ``o quê'' e ``como'':} a fase de especificação funcional (\texttt{spec.md}) deve ser estritamente agnóstica de tecnologia, descrevendo histórias de usuário priorizadas, cenários verificáveis (\textit{Given/When/Then}), requisitos funcionais (\texttt{FR-NNN}) e critérios mensuráveis de sucesso (\texttt{SC-NNN}). As decisões de implementação (frameworks, esquemas SQL, protocolos HTTP/Kafka e \textit{trade-offs}) pertencem exclusivamente à fase de planejamento técnico (\texttt{plan.md}, \texttt{research.md} e contratos);
+    \item \textbf{Rastreabilidade determinística requisito $\rightarrow$ tarefa $\rightarrow$ teste:} o plano técnico é decomposto em tarefas atômicas e ordenadas por dependência (\texttt{tasks.md}), explicitando quais requisitos cada fatia de entrega atende e exigindo a escrita prévia de testes automatizados (TDD) alinhados aos critérios de aceitação \cite{beck2003tdd};
+    \item \textbf{Validação cruzada pré-codificação (\textit{Shift-Left Verification}):} antes que qualquer linha de código de produção seja escrita, executa-se uma análise sistemática de consistência cruzada entre constituição, especificação, modelo de dados, contratos e lista de tarefas, deslocando a descoberta de ambiguidades e lacunas arquiteturais para o estágio de menor custo de correção \cite{sommerville2019engenharia};
+    \item \textbf{Supervisão humana em portões de decisão (\textit{Human-in-the-Loop}):} embora agentes de IA acelerem a redação de artefatos e a codificação, a autoridade decisória permanece humana. Cada transição de fase é condicionada a revisão e aprovação explícita da equipe de engenharia, acompanhada do registro formal de \textit{Architectural Decision Records} (ADRs) \cite{richards2020fundamentals}.
+\end{enumerate}
+
+% ------------------------------------------------------------------------
+\section{Ciclo de Vida Operacional do SDD e Comparação Metodológica}
+\label{sec:ciclo-sdd}
+
+Na operacionalização adotada pelo \citeonline{github2025speckit}, o fluxo de trabalho SDD organiza-se em sete estágios encadeados e iteráveis por funcionalidade ou contexto delimitado, conforme ilustrado na Figura~\ref{fig:ciclo-sdd}:
+\begin{itemize}
+    \item \textbf{\texttt{constitution}:} definição e versionamento dos princípios arquiteturais globais do repositório, sob restrição de não alteração de código-fonte;
+    \item \textbf{\texttt{specify}:} elaboração da especificação funcional agnóstica de tecnologia (\texttt{spec.md}) e sua validação por \textit{checklist} de qualidade de requisitos;
+    \item \textbf{\texttt{clarify}:} etapa opcional de refinamento direcionado para resolver ambiguidades residuais antes do desenho técnico;
+    \item \textbf{\texttt{plan}:} pesquisa de viabilidade e diagnóstico \textit{brownfield} (\texttt{research.md}), modelagem de entidades e invariantes (\texttt{data-model.md}), contratos formais (\textit{OpenAPI} e \textit{JSON Schema}), guia de validação (\texttt{quickstart.md}) e verificação formal contra a constituição (\textit{Constitution Check});
+    \item \textbf{\texttt{tasks}:} decomposição do plano em tarefas rastreáveis (\texttt{T001}, \texttt{T002}, \dots) agrupadas por fases e histórias de usuário, com marcadores de paralelismo e etapas TDD obrigatórias;
+    \item \textbf{\texttt{analyze}:} auditoria de leitura cruzada verificando cobertura integral de requisitos, aderência ao modelo de dados e ausência de conflitos críticos antes da codificação;
+    \item \textbf{\texttt{implement}:} execução controlada das tarefas em ciclo \textit{Red--Green--Refactor}, seguida de verificação completa da suíte de testes e atualização dos registros de evidência.
+\end{itemize}
+
+\begin{figure}[!htb]
+\centering
+\caption{Ciclo de vida operacional do \textit{Specification-Driven Development} (SDD) com portões de governança}
+\label{fig:ciclo-sdd}
+\input{figuras/fig01_ciclo_sdd_speckit}
+\legend{Fonte: Elaborado pelos autores (2026), com base em \citeonline{github2025speckit}.}
+\end{figure}
+
+Para situar o SDD no panorama da Engenharia de Software, o Quadro~\ref{quad:comparativo-metodologias} contrapõe suas propriedades frente ao desenvolvimento \textit{ad hoc} assistido por IA (\textit{vibe coding}) e às práticas ágeis convencionais sem formalização contratual prévia.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Comparativo conceitual entre desenvolvimento \textit{ad hoc} com IA, ágil convencional e SDD}
+\label{quad:comparativo-metodologias}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{2.8cm}|Y|Y|Y|}
+\hline
+\textbf{Dimensão} & \textbf{Desenvolvimento \textit{ad hoc} com IA (\textit{Vibe Coding})} & \textbf{Ágil Convencional (sem \textit{Contract-First})} & \textbf{\textit{Specification-Driven Development} (SDD)} \\
+\hline
+Artefato primário & \textit{Prompts} conversacionais efêmeros e código gerado diretamente. & Cartões de história de usuário e código-fonte evoluído incrementalmente. & \textit{Constitution}, especificações funcionais, contratos formais e tarefas versionadas. \\
+\hline
+Momento da descoberta de ambiguidades & Tardiamente, durante depuração ou integração entre módulos. & Durante a \textit{sprint}, frequentemente no decorrer da codificação. & Antes da codificação, nas fases \texttt{specify}, \texttt{plan} e \texttt{analyze}. \\
+\hline
+Governança arquitetural & Implícita; alta propensão a deriva de versões e acoplamento. & Dependente de revisão de código posterior (\textit{Pull Request}). & Explícita e preventiva via \textit{Constitution Check} e ADRs prévios. \\
+\hline
+Rastreabilidade para testes & Fraca ou inexistente; testes frequentemente escritos após o código. & Variável conforme disciplina individual da equipe. & Estrutural: cada história e requisito mapeia diretamente para tarefas TDD. \\
+\hline
+Custo inicial vs. retrabalho & Baixíssimo custo inicial; elevado retrabalho em sistemas distribuídos. & Custo inicial moderado; retrabalho recorrente em contratos entre serviços. & Maior rigor inicial na especificação; retrabalho arquitetural minimizado. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \citeonline{sommerville2019engenharia}, \citeonline{richards2020fundamentals} e \citeonline{github2025speckit} (2026).}
+\end{quadro}
+
+Cabe destacar, sob postura crítica, que o SDD não constitui uma panaceia universal. Em protótipos descartáveis ou alterações cosméticas de baixíssimo risco, o formalismo de múltiplas fases pode introduzir sobrecarga documental desproporcional. Contudo, em arquiteturas distribuídas multi-serviço sujeitas a requisitos regulatórios e contratos assíncronos -- exatamente o cenário da gestão metrológica industrial --, a disciplina prévia oferecida pelo SDD tende a amortizar rapidamente o esforço de especificação ao prevenir falhas estruturais onerosas.
+
+% ------------------------------------------------------------------------
+\section{Fundamentação Arquitetural e Normativa de Apoio ao Backend}
+\label{sec:base-arquitetural}
+
+A eficácia de uma metodologia de especificação depende da qualidade dos conceitos arquiteturais e de domínio expressos em seus artefatos. As subseções a seguir sintetizam os quatro pilares teóricos que embasam as decisões técnicas do \textit{backend} desenvolvido neste trabalho, bem como o enquadramento metodológico científico da pesquisa.
+
+\subsection{Metrologia Industrial e Conformidade Normativa}
+
+A \citeonline{abnt2015iso9001}, em seu requisito 7.1.5, determina que organizações devem manter recursos de monitoramento e medição adequados e assegurar a rastreabilidade de medição quando esta for requisito essencial para a confiança nos resultados. Complementarmente, a \citeonline{abnt2017iso17025} estabelece critérios rigorosos de competência técnica para laboratórios de calibração, exigindo que certificados emitidos documentem identificação inequívoca do instrumento, data de realização, resultados de medição com incerteza associada e rastreabilidade metrológica. No contexto fabril, a aprovação técnica de um certificado não se resume ao recebimento de um arquivo PDF: requer a conferência do erro máximo encontrado frente ao erro aceitável do processo, impedindo que um instrumento reprovado tenha sua data de próxima calibração avançada indevidamente.
+
+\subsection{\textit{Domain-Driven Design} (DDD) e Arquitetura de Microsserviços}
+
+Segundo \citeonline{evans2016ddd} e \citeonline{vernon2016implementando}, sistemas corporativos complexos devem ser decompostos em \textbf{Contextos Delimitados} (\textit{Bounded Contexts}), no interior dos quais cada termo de negócio possui significado preciso sob uma \textbf{Linguagem Ubíqua}. Quando um contexto necessita interagir com um sistema externo legado ou de terceiros cujo modelo conceitual diverge do domínio interno, recomenda-se a introdução de uma \textbf{Camada Anticorrupção} (\textit{Anti-Corruption Layer} -- ACL), responsável por traduzir contratos e isolar o domínio de instabilidades externas.
+
+Essa decomposição estratégica alinha-se diretamente ao estilo arquitetural de \textbf{microsserviços} \cite{newman2015microsservicos, richards2020fundamentals}, caracterizado por serviços autônomos, fracamente acoplados, implantáveis de forma independente e detentores exclusivos de suas bases de dados (\textit{Database-per-Service}). Para evitar que clientes externos (como aplicações \textit{frontend}) precisem conhecer a topologia interna de múltiplos serviços e portas, adota-se o padrão \textbf{\textit{API Gateway}} \cite{richardson2018microservices, fowler2006padroes}, concentrando na borda o roteamento, a pré-validação de segurança, o controle de taxa e o tratamento uniforme de falhas de disponibilidade.
+
+\subsection{Comunicação Assíncrona, CQRS, \textit{Saga} e \textit{Transactional Outbox}}
+
+Em arquiteturas de microsserviços com bancos isolados, consultas que cruzam dados de diferentes domínios não podem recorrer a junções SQL diretas. O padrão \textit{Command Query Responsibility Segregation} (CQRS) aliado à replicação assíncrona de projeções (\textit{snapshots}) via barramento de eventos como o Apache Kafka \cite{kafka2024docs} permite que cada serviço mantenha cópias otimizadas de leitura localmente, preservando autonomia operacional e baixa latência \cite{kleppmann2017ddia, richardson2018microservices}.
+
+Processos de negócio que abrangem múltiplos serviços -- como o agendamento externo de uma calibração, a coleta de certificado e o eventual cancelamento -- são coordenados por meio do padrão \textbf{\textit{Saga}}, que decompõe uma transação distribuída em transações locais encadeadas por eventos e ações compensatórias em caso de falha \cite{richardson2018microservices}. Contudo, atualizar o banco relacional local e publicar um evento no \textit{broker} na mesma operação configura o clássico problema de \textit{dual-write}: caso o processo falhe entre o \textit{commit} e o envio ao Kafka, ocorre perda silenciosa de consistência. A solução canônica descrita por \citeonline{kleppmann2017ddia} e \citeonline{richardson2018microservices} é o padrão \textbf{\textit{Transactional Outbox}}, no qual o evento é persistido em uma tabela \texttt{outbox\_events} na mesma transação ACID da entidade de domínio e posteriormente retransmitido de modo assíncrono e idempotente por um processo publicador (\textit{relay}), complementado por políticas de retentativa, idempotência no consumidor e encaminhamento de mensagens irrecuperáveis para \textit{Dead Letter Topics} (DLT) \cite{nygard2018release}.
+
+\subsection{Observabilidade Distribuída}
+
+Em sistemas compostos por múltiplos serviços assíncronos, o monitoramento tradicional baseado apenas em métricas isoladas de infraestrutura mostra-se insuficiente para diagnosticar falhas que atravessam requisições HTTP, filas Kafka e chamadas a APIs externas. Conforme \citeonline{majors2022observability}, a \textbf{observabilidade} expressa a capacidade de inferir o estado interno de um sistema distribuído a partir de suas saídas de telemetria correlacionadas: \textbf{rastreamentos distribuídos} (\textit{traces}), \textbf{métricas} quantitativas (latência, tráfego, erros e indicadores de domínio) e \textbf{logs estruturados}. O padrão aberto \citeonline{opentelemetry2024spec} unifica a instrumentação e a exportação desses três sinais por meio do protocolo OTLP (\textit{OpenTelemetry Protocol}) e da propagação de contexto W3C (\texttt{traceparent}), evitando aprisionamento tecnológico e permitindo correlação nativa em plataformas como a pilha Grafana LGTM (Loki, Grafana, Tempo e Prometheus/Mimir).
+
+\subsection{Enquadramento Metodológico Científico do Estudo}
+
+Do ponto de vista da metodologia científica, a investigação conduzida neste trabalho caracteriza-se como pesquisa de natureza \textbf{aplicada}, de abordagem \textbf{quali-quantitativa}, estruturada sob os pressupostos da \textbf{\textit{Design Science Research} (DSR)} \cite{dresch2015dsr, wieringa2014dsm} combinada ao \textbf{Estudo de Caso Empírico} \cite{yin2015estudo}. Na DSR, o conhecimento científico é produzido mediante o projeto rigoroso, a construção e a avaliação sistemática de um artefato tecnológico orientado à resolução de uma classe relevante de problemas práticos. Complementarmente, o método de estudo de caso possibilita examinar o fenômeno contemporâneo da adoção do SDD em seu contexto real de desenvolvimento, confrontando evidências documentais, registros de versionamento, métricas automatizadas e a comparação direta entre a linha de base pré-SpecKit e o ciclo guiado por especificações.
