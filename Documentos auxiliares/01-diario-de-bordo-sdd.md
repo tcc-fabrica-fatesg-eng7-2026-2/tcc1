@@ -366,3 +366,16 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
 1. **Beans manuais de `KafkaTemplate`:** nos 4 microserviços, `KafkaConfig` define beans explícitos de `KafkaTemplate`; sem chamar `template.setObservationEnabled(true)`, a propriedade `spring.kafka.template.observation-enabled` sozinha não injeta o header W3C `traceparent` nas mensagens Kafka.
 2. **`RestClient` no `MetrikaApiClient`:** atualmente instancia `RestClient.builder()` diretamente; migrar para `RestClient.Builder` injetado pelo Spring Boot garante instrumentação automática de spans HTTP de saída ao Metrika.
 3. **Filtro duplo de logs e zero exposição de `/actuator/prometheus`:** uso de push OTLP (`micrometer-registry-otlp` + `opentelemetry-logback-appender-1.0`) combinado com `ThresholdFilter(ERROR)` no Logback + `filter/logs_error_only` no OTel Collector garante contenção de volume e reduz superfície de ataque em produção.
+
+
+---
+
+## Sessão 05 (Continuação) — 2026-11-30 — Tarefas (`/speckit-tasks`) e Análise (`/speckit-analyze`) da `005-observabilidade-otel-grafana`
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/setup-tasks.sh --json` e geração de `specs/005-observabilidade-otel-grafana/tasks.md` com **23 tarefas** (`T001`–`T023`) em **6 fases** sob TDD estrito.
+2. Execução de `/speckit-analyze`:
+   - **Cobertura de Requisitos (`FR-001`–`FR-015`):** 15/15 (**100%**).
+   - **Cobertura de Métricas Customizadas (`data-model.md`):** 7/7 (**100%**).
+   - **Cobertura de Resource Attributes e Artefatos (`dev` + `prod` + Grafana):** 4/4 atributos e 9/9 artefatos críticos (**100%**).
+   - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).

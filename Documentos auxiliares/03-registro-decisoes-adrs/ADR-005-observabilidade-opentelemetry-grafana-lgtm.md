@@ -1,6 +1,6 @@
 # ADR-005: Adoção de Observabilidade Distribuída (OpenTelemetry + Grafana LGTM) com Logs Críticos e Composes Segregados (`dev` vs. `prod`)
 
-- **Status:** Proposto / Aguardando aprovação do plano da Spec `005`
+- **Status:** Aceito (aprovado na revisão da Spec `005`)
 - **Data:** 2026-11-30
 - **Contexto:** Conclusão dos 4 microserviços orientados a eventos (`iam-service`, `equipment-service`, `scheduling-service`, `integration-service`) e necessidade de rastreabilidade operacional fim a fim em desenvolvimento e produção.
 - **Spec Associada:** `fabrica-backend/specs/005-observabilidade-otel-grafana/`
