@@ -410,3 +410,67 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
   1. Em `prom/prometheus:v2.55.1`, a flag CLI do receptor OTLP é `--enable-feature=otlp-write-receiver` (em vez de `--web.enable-otlp-receiver`, exclusivo da `v3.0+`).
   2. O `micrometer-registry-otlp` (1.12) exporta timers com sufixo `_milliseconds_*` (`http_server_requests_milliseconds_*` e `fabrica_integration_polling_cycles_milliseconds_*`); dashboards Grafana atualizados para as séries exatas.
 - **Evidência de Correlação Ponta a Ponta:** um único `trace_id` (`4b2d982d6c83a5b4cd242a147c06128f`) encadeou no Tempo 11 spans atravessando `scheduling-service` (HTTP `POST /api/v1/monitoramento/executar`) → Kafka (`scheduling.calibration.commands`) → `integration-service` → chamada HTTP externa ao Metrika (`STATUS_CODE_ERROR`) → Kafka (`integration.calibration.events` + `integration.calibration.dlq`) → compensação no `scheduling-service`; no Prometheus, todas as métricas HTTP/JVM e customizadas (`fabrica_*`) foram ingeridas; no Loki, **100% dos registros foram `ERROR` (`0` `DEBUG`/`INFO`/`WARN`, `0` vazamentos de segredo)** correlacionados ao mesmo `trace_id`.
+
+
+---
+
+## Sessão 06 — 2026-11-30 — Revisão Sênior Pós-Merge e Especificação/Plano (`006-hardening-arquitetural-producao`)
+
+### Objetivo da Etapa
+- Após a aprovação e reintegração dos PRs (`fabrica-backend` PR #4 e `tcc1` PR #13) na `main`, realizou-se uma revisão crítica de Engenharia de Software Sênior sobre toda a base (`10.831` LOC de produção + `3.922` LOC de testes), convertida em uma sexta especificação SDD dedicada ao hardening para produção.
+
+### Achados da Revisão Sênior Convertidos em Spec (`006-hardening-arquitetural-producao`)
+1. **P0 — Contratos & RFC 7807:** `PageResponse` divergente no `integration-service` (`content` vs `{data, meta}`) e ausência de `@ExceptionHandler(Exception.class)` catch-all `500` em `application/problem+json`.
+2. **P0 — Persistência & Performance:** ausência de migrações versionadas (**Flyway**) e paginação em memória + `2N` queries no `PainelVencimentoService` (~2.447 queries para 1.223 instrumentos), além de `N+1` em `InstrumentoService`, `AgendamentoService` e `CertificadoService`.
+3. **P0/P1 — Mensageria Kafka:** *dual-write* sem **Transactional Outbox**, consumidores engolindo exceções sem `DefaultErrorHandler`/`DeadLetterPublishingRecoverer` (`.DLT`) e falta de guarda de ordem temporal (`updatedAt`) no `SnapshotSyncService`.
+4. **P1 — Segurança & Escala:** falta de `application-prod.yml` *fail-fast* (sem segredos default, `ddl-auto: validate`, access token `15 min`), ausência de CORS, falta de RBAC `ADMINISTRADOR` em endpoints operacionais globais e ausência de **ShedLock** nos jobs `@Scheduled`.
+5. **P2 — Modularidade & Entrega:** duplicação de infraestrutura técnica nos 4 serviços (extração de `fabrica-platform-common` sem domínio), ausência de `Dockerfile` multi-stage non-root e pipeline GitHub Actions CI.
+
+### Ações Executadas
+1. Sincronização de `main` em ambos os repositórios e criação da branch `006-hardening-arquitetural-producao` (`fabrica-backend`) e `docs/sdd-spec-006-hardening` (`tcc1`).
+2. Elaboração de `specs/006-hardening-arquitetural-producao/` (`spec.md`, `checklists/requirements.md` 16/16, `research.md`, `data-model.md`, `contracts/hardening-contracts.yaml`, `quickstart.md`, `plan.md` com *Constitution Check* 7/7 PASS) e `ADR-006`.
+
+
+---
+
+## Sessão 06 (Continuação) — 2026-11-30 — Tarefas (`/speckit-tasks`) e Análise (`/speckit-analyze`) da `006-hardening-arquitetural-producao`
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/setup-tasks.sh --json` e geração de `specs/006-hardening-arquitetural-producao/tasks.md` com **22 tarefas** (`T001`–`T022`) em **6 fases** sob TDD estrito.
+2. Execução de `/speckit-analyze`:
+   - **Cobertura de Requisitos (`FR-001`–`FR-016`):** 16/16 (**100%**).
+   - **Cobertura de Campos (`OutboxEvent.*` + `shedlock.*`):** 14/14 (**100%**).
+   - **Cobertura de Itens Críticos de Hardening:** 11/11 (**100%**).
+   - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).
+
+
+---
+
+## Sessão 06 (Conclusão) — 2026-11-30 — Implementação TDD (`/speckit-implement`) da `006-hardening-arquitetural-producao`
+
+### Execução e Evidências Empíricas
+1. **Módulo Técnico Comum (`fabrica-platform-common`, `T001`–`T004`):**
+   - Criado módulo Maven técnico puro (zero entidades/regras de domínio, preservando o Princípio II da Constitution) contendo `PageResponse<T>` (`{data, meta}`), `ProblemDetailFactory`, `SensitiveDataMaskingConverter`, `AuthenticatedActor` e `JwtTokenValidator`, com `PlatformCommonTest` (`4/4` verdes).
+2. **Contratos REST & RFC 7807 (`US1`, `T005`–`T007`):**
+   - Unificado `PageResponse<T>` (`{data, meta}`) no `integration-service` e atualizado `specs/004-integracao-terceirizada/contracts/integration-openapi.yaml`.
+   - Adicionado `@ExceptionHandler(Exception.class)` nos 4 `GlobalExceptionHandler` retornando `HTTP 500` em `application/problem+json` (`https://fabrica.local/problems/internal-error`) + `log.error` sanitizado sem vazar stack trace.
+3. **Migrações Flyway & Performance SQL (`US2`, `T008`–`T011`):**
+   - Criados `V1__init.sql` nos 4 microserviços (incluindo `outbox_events`, `shedlock` e índice único parcial `uq_agendamento_aberto_instrumento` no `scheduling_db`).
+   - Refatorado `PainelVencimentoService.list` para filtragem e paginação inteiramente em SQL (`Specification` + `PageRequest`) com batch loading (`findAllById` e `findInstrumentoIdsWithOpenBooking`), eliminando paginação em memória e queries `2N`/`N+1` em `PainelVencimentoService`, `InstrumentoService`, `AgendamentoService` e `CertificadoService`.
+4. **Confiabilidade Kafka (`US3`, `T012`–`T016`):**
+   - Implementado **Transactional Outbox** (`OutboxStatus`, `OutboxEvent`, `OutboxEventRepository`, `OutboxRelayService` com `@SchedulerLock`) em `scheduling-service` e `integration-service`, e callbacks `.whenComplete` com métrica `fabrica.kafka.publish.errors` nos 4 publishers.
+   - Configurado `DefaultErrorHandler` (`FixedBackOff`) + `DeadLetterPublishingRecoverer` (`<topic>.DLT`) em `scheduling-service` e `integration-service`, removendo `try/catch` que engoliam exceções nos consumidores.
+   - Implementada guarda de ordenação temporal (`updatedAt`) nos 4 handlers de `SnapshotSyncService`.
+5. **Segurança, Prod Fail-Fast, Dockerfiles e CI (`US4`/`US5`, `T017`–`T020`):**
+   - Configurado CORS (`app.cors.allowed-origins`) nos 4 `SecurityConfig`, RBAC `hasRole("ADMINISTRADOR")` em `POST /api/v1/monitoramento/executar` e `POST /api/v1/integracoes/sincronizar`, e **ShedLock JDBC** (`ShedLockConfig` + `@SchedulerLock`) nos schedulers de monitoramento, polling e relay de Outbox.
+   - Criados `application-prod.yml` *fail-fast* nos 4 serviços (sem fallback de `JWT_SECRET`/`DB_PASSWORD`/`IAM_SEED_ADMIN_PASSWORD`, `ddl-auto: validate`, `spring.flyway.enabled: true` e `jwt.expiration: 900000` no IAM), 4 `Dockerfile` multi-stage non-root (`eclipse-temurin:21-jre-alpine`, usuário `fabrica`, `HEALTHCHECK`) e pipeline `.github/workflows/ci.yml`.
+6. **Bug Real Capturado pela Suíte de Integração (Evidência Empírica TDD):**
+   - Durante a verificação final, `SchedulingKafkaSagaIntegrationTest` detectou um defeito sutil na guarda temporal de `SnapshotSyncService`: como as entidades de snapshot inicializam `updatedAt = Instant.now()` no construtor, `isStaleEvent` comparava o timestamp de criação do evento com o instante de criação da instância vazia em memória, descartando snapshots inéditos com timestamp alguns milissegundos anterior. A correção restringiu a guarda `isStaleEvent` exclusivamente a snapshots já existentes no banco (`existing.isPresent()`).
+7. **Verificação Final (`T021` — `mvn test -B` completo nos 5 módulos + 3 Composes):**
+   - `Fabrica Platform Common`: **4/4** verdes (`3.3s`)
+   - `IAM Service`: **13/13** verdes (`28.6s`)
+   - `Equipment Service`: **8/8** verdes (`27.1s`)
+   - `Scheduling Service`: **15/15** verdes (`42.5s`, incluindo `HardeningPersistenceAndQueryTest`, `KafkaReliabilityAndOrderTest` com DLT real em `@EmbeddedKafka`, `SecurityAndInfraHardeningTest` e `SchedulingKafkaSagaIntegrationTest`)
+   - `Integration Service`: **16/16** verdes (`32.2s`, incluindo `HardeningRestContractTest` e `IntegracaoControllerTest` validando `{data, meta}` + RFC 7807 `500` + RBAC `403` + CORS)
+   - **Total monorepo:** **56/56 testes verdes** (`+15` novos testes de hardening), `0` falhas, `0` erros, `0` skips (`BUILD SUCCESS` em `02:14 min`), e `3/3` Docker Composes validados (confirmando *fail-fast* em `prod` sem credenciais).
+8. **Fechamento:** Todas as `22/22` tarefas marcadas `[X]` em `specs/006-hardening-arquitetural-producao/tasks.md` (**6/6 Specs concluídas**, `158/158` tarefas no total).
