@@ -379,3 +379,27 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - **Cobertura de Métricas Customizadas (`data-model.md`):** 7/7 (**100%**).
    - **Cobertura de Resource Attributes e Artefatos (`dev` + `prod` + Grafana):** 4/4 atributos e 9/9 artefatos críticos (**100%**).
    - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).
+
+
+---
+
+## Sessão 05 (Conclusão) — 2026-11-30 — Implementação TDD (`/speckit-implement`) da `005-observabilidade-otel-grafana`
+
+### Execução e Evidências Empíricas
+1. **Setup (`T001`–`T003`):**
+   - Dependências OpenTelemetry + Micrometer (`spring-boot-starter-actuator`, `micrometer-tracing-bridge-otel`, `opentelemetry-exporter-otlp`, `micrometer-registry-otlp`, `opentelemetry-logback-appender-1.0:1.31.0-alpha`) adicionadas aos 4 microserviços sob governança do POM pai; rede `fabrica-net` adicionada ao `docker-compose.yml`.
+2. **Ciclo TDD — RED → GREEN:**
+   - **RED (`scheduling-service` + `integration-service`):** `8` testes de observabilidade escritos primeiro (`7` falhando como esperado antes da implementação e `1` unitário puro de `ThresholdFilter`).
+   - **Implementação (`T005`–`T020`):**
+     - **Traces:** OTLP + resource attributes (`service.name`, `service.namespace`, `service.version`, `deployment.environment`) nos 4 `application.yml`, `KafkaTemplate.setObservationEnabled(true)` nos 4 serviços + `spring.kafka.listener.observation-enabled=true` e `RestClient.Builder` injetado no `MetrikaApiClient`.
+     - **Métricas:** 7 métricas customizadas de domínio (`fabrica.calibration.*` e `fabrica.integration.*`) instrumentadas via `MeterRegistry`, somadas às métricas RED/JVM/HikariCP/Kafka.
+     - **Logs (`ERROR`/`CRITICAL`):** `SensitiveDataMaskingConverter`, `OtelLogbackConfig` e `logback-spring.xml` com `ThresholdFilter(${OTEL_LOG_LEVEL_THRESHOLD:-ERROR})` nos 4 serviços + `log.error(...)` sanitizado nas falhas de booking/polling/consumo Kafka.
+     - **Infraestrutura Segregada (`dev` vs `prod`):** `docker-compose.observability.dev.yml` (`infra/observability/dev/*`), `docker-compose.observability.prod.yml` (`infra/observability/prod/*` + `.env.observability.prod.example`) e provisionamento Grafana (`datasources.yaml` correlacionado + 2 dashboards JSON).
+   - **Validação Composes (`docker compose config -q`):** `docker-compose.yml`, `docker-compose.observability.dev.yml` e `docker-compose.observability.prod.yml` aprovados (confirmando recusa de `prod` quando `GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD` não são informados).
+   - **GREEN (`mvn test -B` em todos os 4 microserviços):**
+     - `IAM Service`: **13/13** verdes
+     - `Equipment Service`: **8/8** verdes
+     - `Scheduling Service`: **7/7** verdes (5 funcionais + 2 observabilidade)
+     - `Integration Service`: **13/13** verdes (7 funcionais + 6 observabilidade)
+     - **Total monorepo:** **41/41 testes verdes**, `0` falhas, `0` erros, `0` skips e `0` retrabalhos arquiteturais pós-codificação (**BUILD SUCCESS**).
+3. **Fechamento:** Todas as `23/23` tarefas marcadas `[X]` em `specs/005-observabilidade-otel-grafana/tasks.md` (**5/5 Specs concluídas**, `136/136` tarefas).
