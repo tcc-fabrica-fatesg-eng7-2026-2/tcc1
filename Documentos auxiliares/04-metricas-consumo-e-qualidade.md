@@ -12,7 +12,8 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 |---|---|---|---|---:|---:|---|---:|---:|---|---|
 | 2026-11-29 | `sdd/speckit-setup` | Diagnóstico + Setup + `constitution` | Gemini (Antigravity) | 5 | *(preencher do painel)* | `.specify/memory/constitution.md`, infra `.specify/` + `.agents/`, 9 docs em `tcc1/Documentos auxiliares/` | 5 *(branch baseline, topologia 4 serviços, stack 3.2+PG, polling vs webhook, escopo ERP v1)* | 0 | N/A *(fase de governança — Scope Guard)* | Detectou erro de chave `--integration agy` e 3 divergências arquiteturais antes de qualquer linha de código |
 | 2026-11-29 | `001-iam-instrumentadores` | `specify` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/001-iam-instrumentadores/spec.md` (18 FRs, 4 USs, 5 SCs), `checklists/requirements.md` (16/16 OK), `.specify/feature.json` | 4 *(inativação lógica, proteção último admin, unicidade case-insensitive, nomenclatura perfis)* | 0 | N/A *(fase de especificação)* | Spec 100% agnóstica de tecnologia; todos os 16 itens do checklist aprovados na iteração 1 |
-| *(próxima)* | `001-iam-instrumentadores` | `plan` + `tasks` | — | — | — | — | — | — | — | Aguardando início |
+| 2026-11-29 | `001-iam-instrumentadores` | `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `plan.md`, `research.md`, `data-model.md`, `contracts/iam-openapi.yaml`, `contracts/iam-technician-events.json`, `quickstart.md` | 3 *(falta de JwtFilter no legado, separação ACCESS/REFRESH, senha seed < 6 chars)* | 0 | N/A *(fase de planejamento)* | Constitution Check aprovado pré e pós-design; contratos OpenAPI 3.1 e JSON Schema validados |
+| *(próxima)* | `001-iam-instrumentadores` | `tasks` | — | — | — | — | — | — | — | Aguardando revisão do plano |
 | *(próxima)* | `001-iam-instrumentadores` | `implement` | — | — | — | — | — | — | — | Aguardando início |
 | *(futura)* | `002-cadastros-equipamentos` | `specify` → `implement` | — | — | — | — | — | — | — | Departamentos/Áreas, Filiais, Terceirizadas, Instrumentos |
 | *(futura)* | `003-agendamento-certificados` | `specify` → `implement` | — | — | — | — | — | — | — | Snapshots CQRS, Scheduler, Certificados, Saga |
@@ -36,5 +37,5 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 - **Total de Specs concluídas:** `0 / 4` (Constitution `v1.0.0` concluída)
 - **Total de ADRs registrados:** `4`
-- **Total de ambiguidades resolvidas antes do código:** `9`
+- **Total de ambiguidades resolvidas antes do código:** `12`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`

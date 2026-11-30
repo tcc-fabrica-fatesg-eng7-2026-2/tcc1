@@ -70,3 +70,34 @@ Registro cronológico das atividades realizadas no projeto de automação de cal
   - Isolamento estrito por filial para administradores locais vs. administrador global;
   - Publicação de eventos de ciclo de vida sem vazamento de credenciais para consumo pelo módulo de agendamentos.
 - Essas regras, descobertas na fase de especificação antes de qualquer edição em código, constituem evidência concreta de prevenção de ambiguidades e retrabalho pelo SDD.
+
+
+---
+
+## Sessão 01 (Continuação 2) — 2026-11-29 — Planejamento Técnico (`/speckit-plan`) da `001-iam-instrumentadores`
+
+### Objetivo da Etapa
+- Executar o fluxo `/speckit-plan` (Fases 0 e 1) sobre a especificação aprovada `001-iam-instrumentadores`.
+- Produzir o pacote completo de design técnico e contratos formais antes da geração de tarefas e da codificação.
+
+### Ações Executadas
+1. Execução do script oficial `.specify/scripts/bash/setup-plan.sh --json` na branch `001-iam-instrumentadores`.
+2. **Phase 0 (`research.md`):** análise brownfield do `iam-service` existente e resolução de 6 decisões técnicas:
+   - Migração limpa para `/api/v1/...` e perfis `ADMINISTRADOR` / `INSTRUMENTADOR`;
+   - Conversão da raiz do repositório em POM pai multi-módulo (`Spring Boot 3.2.0` + `Java 21`) + `docker-compose.yml` com PostgreSQL 16 (4 bancos isolados) e Kafka KRaft;
+   - Implementação de `JwtAuthenticationFilter` (ausente no código pré-SpecKit!) com separação de `tokenType` (`ACCESS` vs `REFRESH`) e verificação de status `ativo` para bloqueio imediato de contas inativadas;
+   - Adoção de `ProblemDetail` (RFC 7807) via `GlobalExceptionHandler`;
+   - Normalização case-insensitive de `login`/`email` e separação de perfis (`PostgreSQL` em dev, `H2 MODE=PostgreSQL` + `@EmbeddedKafka` em testes);
+   - Publicação pós-commit (`AFTER_COMMIT`) de eventos de ciclo de vida no tópico `iam.technician.events`.
+3. **Phase 1 (Design & Contratos):**
+   - `specs/001-iam-instrumentadores/data-model.md`: tabela `instrumentadores`, índices, invariantes e máquina de estados.
+   - `specs/001-iam-instrumentadores/contracts/iam-openapi.yaml`: contrato REST OpenAPI 3.1.0 completo (`/api/v1/health`, `/api/v1/auth/login`, `/refresh`, `/me`, CRUD `/api/v1/instrumentadores` com erros RFC 7807).
+   - `specs/001-iam-instrumentadores/contracts/iam-technician-events.json`: JSON Schema Draft 2020-12 para o tópico Kafka `iam.technician.events`.
+   - `specs/001-iam-instrumentadores/quickstart.md`: guia de validação TDD e ponta a ponta via Docker Compose + `curl`.
+   - `specs/001-iam-instrumentadores/plan.md`: plano consolidado com *Constitution Check* pré e pós-design **APROVADO** em todos os princípios aplicáveis.
+
+### Evidências Metodológicas Relevantes para o TCC
+Durante a pesquisa brownfield da Phase 0, o processo estruturado do `/speckit-plan` revelou **3 defeitos latentes no código pré-SpecKit** antes de tocar em qualquer arquivo Java:
+1. O `SecurityConfig` anterior exigia autenticação para rotas fora de `/api/auth/*`, mas **não possuía filtro de validação JWT (`JwtAuthenticationFilter`)**, o que impediria qualquer rota autenticada de funcionar.
+2. O `JwtService` anterior não diferenciava *access token* de *refresh token*, permitindo uso indevido de um no lugar do outro.
+3. O `DataSeeder` anterior criava a senha `"admin"` (5 caracteres), violando a política mínima de 6 caracteres especificada no `FR-003`.
