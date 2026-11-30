@@ -314,3 +314,16 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
    - Retries configuráveis em `5xx`/timeout, reautenticação transparente em `401`, sanitização de segredos em logs, publicação de `BookingFailed` + DLQ (`integration.calibration.dlq`) e isolamento de erros por item no lote de polling;
    - Consumo idempotente de `CalibrationConcluded` gravando `LogIntegracao(ERP_EXPORT_AUDIT)`.
 3. **Phase 1 (Design & Contratos):** gerados e validados `data-model.md`, `contracts/integration-openapi.yaml`, `contracts/integration-events.json`, `quickstart.md` e `plan.md` (*Constitution Check* **APROVADO** nos 7 princípios — incluindo Princípio VI ACL/Resiliência).
+
+
+---
+
+## Sessão 04 (Continuação 2) — 2026-11-30 — Tarefas (`/speckit-tasks`) e Análise (`/speckit-analyze`) da `004-integracao-terceirizada`
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/setup-tasks.sh --json` e geração de `specs/004-integracao-terceirizada/tasks.md` com **24 tarefas** (`T001`–`T024`) em **6 fases** (TDD obrigatório antes de cada implementação, usando `FakeMetrikaServer` HTTP embarcado e `@EmbeddedKafka`).
+2. Execução de `/speckit-analyze` (validação cruzada entre `constitution.md`, `spec.md`, `plan.md`, `data-model.md`, `contracts/` e `tasks.md`):
+   - **Cobertura de Requisitos (`FR-001`–`FR-013`):** 13/13 (**100%**).
+   - **Cobertura de Campos com Restrições (`data-model.md`):** 31/31 campos das 4 entidades (`IntegracaoCalibracao`, `MapeamentoEquipamentoExterno`, `LogIntegracao`, `EventoProcessado`) explicitamente citados (**100%**).
+   - **Cobertura de Contratos:** 4/4 endpoints REST e 6/6 eventos Kafka (4 produzidos + 2 consumidos) mapeados (**100%**).
+   - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).
