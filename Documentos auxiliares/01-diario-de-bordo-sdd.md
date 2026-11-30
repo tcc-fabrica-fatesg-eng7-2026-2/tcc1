@@ -1,0 +1,47 @@
+# Diário de Bordo — Aplicação da Metodologia SDD com SpecKit
+
+Registro cronológico das atividades realizadas no projeto de automação de calibração de instrumentos industriais sob a metodologia **Specification-Driven Development (SDD)**.
+
+---
+
+## Sessão 01 — 2026-11-29 — Diagnóstico do Ecossistema, Adoção do SpecKit e Ratificação da Constitution
+
+### Objetivo da Sessão
+- Realizar o levantamento do estado atual dos repositórios (`fabrica-backend`, `system-api-mock`, `crowler-telas`, `tcc1`) e dos insumos de negócio (`AN-NR-MAN-1001 v 07 - Registro de Calibração..xlsx` e Plano do TCC).
+- Definir a governança arquitetural e metodológica do projeto sob SDD.
+- Inicializar o **GitHub Spec Kit (`specify`)** no repositório `fabrica-backend`.
+- Redigir a **Constitution v1.0.0** (`.specify/memory/constitution.md`) e criar a estrutura versionada `Documentos auxiliares/` no repositório `tcc1`.
+
+### Diagnóstico Inicial Levantado
+1. **Planilha de controle manual (`AN-NR-MAN-1001 v 07`):** 6 abas (`SEMESTRAL`, `ANUAL`, `REVISÃO`, `Planilha1`, `APOIO`, `Plan1`) e 32 colunas operacionais (TAG, etiqueta anterior, cor, instrumento, área/setor, localização, equipamento, descrição, range, faixa de uso, classificações PCC/PPRO/Norma/Controle, criticidade, datas de calibração e vencimento, nº de certificados atual e anterior, erro máximo encontrado, ponto de maior erro, erro aceitável, unidade de medida, correção, status, nº SAP, nº plano, empresa terceirizada, responsável pela validação, status em dias e observação).
+2. **Mock do sistema da terceirizada (`system-api-mock` — Metrika):** API FastAPI/SQLite com prefixo `/api/v1`, autenticação JWT (`/auth/token`), cadastro/consulta de equipamentos (`/equipamentos`), abertura e consulta de calibrações (`/calibracoes`) e download de certificados PDF (`/calibracoes/{id}/certificado`). **Achado arquitetural relevante:** a especificação anterior do backend previa recebimento de certificados via *webhook*, porém o mock da terceirizada não expõe webhooks — exigindo uma rotina de **polling em segundo plano** no `integration-service` (alinhada ao objetivo específico do Plano do TCC).
+3. **Estado pré-SpecKit do `fabrica-backend`:**
+   - Branch `main` (`ab0d54f`) continha `iam-service` (autenticação JWT sem CRUD de instrumentadores) e `equipment-service` (entidades iniciais e apenas `POST /api/instrumentos`, tratando `area` como string simples sem CRUD de Departamentos/Áreas), ambos em Spring Boot `3.2.0` + H2, coexistindo com um `pom.xml` raiz não integrado em Spring Boot `4.1.0` (`com.calibratiom-schedule`).
+   - Branch `feature/scheduling-service` possuía 4 arquivos modificados e 5 novos arquivos não commitados em `scheduling-service/`.
+
+### Ações Executadas
+1. **Brainstorming arquitetural estruturado (3 perguntas + aprovação em 3 seções):**
+   - Decisão de evoluir a partir da `main` em nova branch SDD, preservando o rascunho da `feature/scheduling-service` em commit WIP (`9f3aba5`).
+   - Definição da topologia de 4 microserviços com Apache Kafka (`iam-service`, `equipment-service`, `scheduling-service`, `integration-service`), mantendo o ERP SAP apenas como contrato de evento futuro (`CalibrationConcluded`) na v1.
+   - Padronização da stack na Constitution: Java 21, Spring Boot `3.2.x`, PostgreSQL (database-per-service) + Kafka via Docker Compose em dev, H2 + EmbeddedKafka nos testes.
+   - Escolha da estratégia de **Constitution única na raiz + 4 Specs modulares** (`001-iam-instrumentadores`, `002-cadastros-equipamentos`, `003-agendamento-certificados`, `004-integracao-terceirizada`).
+2. **Preservação de linha de base Git e criação da branch SDD:**
+   - Commit WIP na `feature/scheduling-service` (`9f3aba5`).
+   - Criação da branch `sdd/speckit-setup` a partir da `main` (`ab0d54f`).
+3. **Inicialização do SpecKit (`specify 1.4.6.dev0`):**
+   - Primeira tentativa com `--integration antigravity` retornou erro (`Unknown integration 'antigravity'`), apesar de `specify check` listar o nome de exibição `Antigravity`.
+   - Inspeção do catálogo revelou o identificador interno `agy`.
+   - Execução bem-sucedida de `specify init --here --integration agy --script sh --force --non-interactive`, instalando `.specify/` (templates, scripts bash, workflows, `memory/constitution.md`) e `.agents/skills/speckit-*` (9 skills SDD).
+4. **Elaboração da Constitution (`v1.0.0`):**
+   - Resolução do template via `.specify/scripts/bash/resolve-template.sh constitution-template --json`.
+   - Redação de `.specify/memory/constitution.md` com 7 princípios inegociáveis, restrições de stack/domínio, gates de qualidade e política de governança.
+5. **Criação dos Documentos Auxiliares no `tcc1`:**
+   - Criação do índice, Diário de Bordo, documento de análise do SpecKit, ADRs `001` a `004`, planilha de métricas e baseline do comparativo pré-SDD vs. SDD.
+
+### Obstáculos Encontrados e Lições Aprendidas
+- **Discrepância de nomeação na CLI do SpecKit:** `specify check` exibe o rótulo amigável `Antigravity`, mas o comando `specify init --integration` exige a chave curta `agy`. Além disso, `specify integration list` falha fora de um diretório que já contenha `.specify/`. Esse comportamento constitui um dado prático relevante de usabilidade da ferramenta para o capítulo de resultados do TCC.
+- **Descoberta precoce de inconsistência arquitetural:** A revisão estruturada pré-código identificou imediatamente três lacunas que gerariam retrabalho se a codificação tivesse continuado sem SDD: (i) ausência de webhook no mock Metrika, (ii) `pom.xml` raiz incompatível com os submódulos (`4.1.0` vs. `3.2.0`), e (iii) ausência de modelagem dedicada para Departamentos/Áreas e Instrumentadores.
+
+### Próximos Passos Planejados
+- Revisão final e commit do setup SpecKit + `constitution.md` na branch `sdd/speckit-setup` do `fabrica-backend`.
+- Execução do ciclo SDD (`/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks`) para a primeira especificação: `001-iam-instrumentadores` (ou ajuste estrutural do POM multi-módulo + Docker Compose como base).

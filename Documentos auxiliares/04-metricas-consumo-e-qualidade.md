@@ -1,0 +1,40 @@
+# Métricas Empíricas de Consumo, Esforço e Qualidade — Estudo SDD
+
+Este documento registra os indicadores quantitativos e qualitativos coletados em cada fase do **GitHub Spec Kit** no projeto `fabrica-backend`, subsidiando a avaliação da metodologia SDD no TCC.
+
+> **Instrução de preenchimento de consumo de tokens:** As colunas de turnos, artefatos, linhas, ambiguidades e testes são preenchidas diretamente a cada sessão. A coluna **Tokens (Painel/CLI)** fica reservada para registro do total exato reportado pela interface/billing da plataforma ao término de cada sessão, garantindo rigor contábil caso a banca solicite dados de custo computacional.
+
+---
+
+## 1. Registro por Etapa do Ciclo SDD
+
+| Data | Spec / Escopo | Fase SDD | Modelo de IA | Turnos de Interação | Tokens (Painel/CLI) | Artefatos Gerados / Alterados | Ambiguidades Resolvidas Pré-Código | Retrabalhos Pós-Código | Testes (Passando / Total) | Observações |
+|---|---|---|---|---:|---:|---|---:|---:|---|---|
+| 2026-11-29 | `sdd/speckit-setup` | Diagnóstico + Setup + `constitution` | Gemini (Antigravity) | 5 | *(preencher do painel)* | `.specify/memory/constitution.md`, infra `.specify/` + `.agents/`, 9 docs em `tcc1/Documentos auxiliares/` | 5 *(branch baseline, topologia 4 serviços, stack 3.2+PG, polling vs webhook, escopo ERP v1)* | 0 | N/A *(fase de governança — Scope Guard)* | Detectou erro de chave `--integration agy` e 3 divergências arquiteturais antes de qualquer linha de código |
+| *(próxima)* | `001-iam-instrumentadores` | `specify` | — | — | — | — | — | — | — | Aguardando início |
+| *(próxima)* | `001-iam-instrumentadores` | `plan` + `tasks` | — | — | — | — | — | — | — | Aguardando início |
+| *(próxima)* | `001-iam-instrumentadores` | `implement` | — | — | — | — | — | — | — | Aguardando início |
+| *(futura)* | `002-cadastros-equipamentos` | `specify` → `implement` | — | — | — | — | — | — | — | Departamentos/Áreas, Filiais, Terceirizadas, Instrumentos |
+| *(futura)* | `003-agendamento-certificados` | `specify` → `implement` | — | — | — | — | — | — | — | Snapshots CQRS, Scheduler, Certificados, Saga |
+| *(futura)* | `004-integracao-terceirizada` | `specify` → `implement` | — | — | — | — | — | — | — | ACL REST/JWT + Polling no Metrika (`system-api-mock`) |
+
+---
+
+## 2. Catálogo de Ambiguidades e Divergências Detectadas Antes da Codificação
+
+| ID | Data | Fase em que foi detectada | Descrição da Ambiguidade / Divergência | Impacto Evitado | Resolução Documentada |
+|---|---|---|---|---|---|
+| AMB-001 | 2026-11-29 | Diagnóstico / Brainstorming | Arquitetura anterior previa recebimento de certificados via **Webhook**, mas o `system-api-mock` (Metrika) não implementa webhooks. | Implementação de endpoint webhook inútil e retrabalho na comunicação entre `integration-service` e mock. | ADR-004 (Polling periódico + endpoint de sincronização sob demanda). |
+| AMB-002 | 2026-11-29 | Diagnóstico / Brainstorming | Conflito de stack no repositório: `pom.xml` raiz em Spring Boot `4.1.0` + PostgreSQL vs. submódulos em Spring Boot `3.2.0` + H2. | Falhas de build/dependência e inconsistência entre microserviços. | ADR-003 e Constitution (Spring Boot `3.2.x`, POM multi-módulo, PostgreSQL em dev, H2 em testes). |
+| AMB-003 | 2026-11-29 | Diagnóstico / Brainstorming | `Instrumento.area` estava modelado como `String` livre na `main`, sem entidade/CRUD de Departamentos/Áreas nem CRUD de Instrumentadores. | Retrabalho de schema e quebra de contratos para a tela de cadastros da Fábrica. | Constitution + Specs `001` e `002`. |
+| AMB-004 | 2026-11-29 | Diagnóstico / Brainstorming | Escopo da exportação ao ERP SAP indefinido para a v1 acadêmica (sem mock do SAP disponível). | Bloqueio de entrega por dependência externa inexistente. | ADR-002 (evento `CalibrationConcluded` especificado; adaptador SAP fora da v1). |
+| AMB-005 | 2026-11-29 | Diagnóstico / Brainstorming | Alterações locais não commitadas em `feature/scheduling-service` misturadas ao início do SDD. | Perda de histórico ou contaminação da linha de base comparativa do TCC. | ADR-001 (commit WIP `9f3aba5` + nova branch `sdd/speckit-setup` a partir da `main`). |
+
+---
+
+## 3. Indicadores Consolidados (Atualizar ao Final de Cada Spec)
+
+- **Total de Specs concluídas:** `0 / 4` (Constitution `v1.0.0` concluída)
+- **Total de ADRs registrados:** `4`
+- **Total de ambiguidades resolvidas antes do código:** `5`
+- **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
