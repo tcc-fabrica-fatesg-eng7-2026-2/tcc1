@@ -154,3 +154,26 @@ Durante a pesquisa brownfield da Phase 0, o processo estruturado do `/speckit-pl
 
 ### Resultado Relevante para o TCC
 A combinação de **Constitution + Spec agnóstica + Contratos OpenAPI/JSON Schema prévios + Tasks ordenadas em TDD** permitiu implementar integralmente o primeiro microserviço (34 arquivos de produção, 6 suítes de teste com 13 casos cobrindo 18 FRs e 5 edge cases) com **zero erros de compilação, zero falhas de teste na passagem GREEN e zero retrabalho arquitetural pós-codificação**.
+
+
+---
+
+## Sessão 02 — 2026-11-29 — Especificação (`/speckit-specify`) da `002-cadastros-equipamentos`
+
+### Objetivo da Etapa
+- Executar `/speckit-specify` para o segundo Bounded Context (`equipment-service`), cobrindo Filiais, Departamentos/Áreas, Empresas Terceirizadas, Instrumentos alinhados à planilha `AN-NR-MAN-1001` e Parâmetros Operacionais.
+
+### Diagnóstico Brownfield da Planilha vs. `equipment-service` Pré-SpecKit
+A inspeção quantitativa da planilha `AN-NR-MAN-1001 v 07` revelou **1.223 instrumentos** (`561` na aba `SEMESTRAL` e `662` na aba `ANUAL`), distribuídos em **8 áreas/departamentos** (`ALMOXARIFADO`, `ATOMATADOS`, `CEREAIS`, `INSTRUMENTAÇÃO`, `LABORATÓRIO`, `LOGÍSTICA`, `MOAGEM`, `UTILIDADES`), **4 cores de etiqueta** (`VERMELHA`, `VERDE`, `BRANCA`, `PLAQUETA`) e **2 empresas terceirizadas** (`SUPORTY`, `TOLEDO`).
+
+Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pré-especificação detectou **5 lacunas estruturais** antes de qualquer codificação:
+1. O `InstrumentoService` legado publicava evento Kafka **apenas quando `agendamentoAutomatico == true`** (em tópico ad-hoc `instrument-created-topic`), deixando instrumentos de agendamento manual invisíveis para o `scheduling-service`.
+2. Inexistência de entidade `Departamento` (a área era armazenada como texto livre em `Instrumento.area`).
+3. Ausência de `periodicidadeDias`, `frequencia`, `terceirizadaPadraoId`, `tagAnterior`, `ativo` (soft delete) e classificações `NORMA`/`CONTROLE` no enum `Criticidade`.
+4. Ausência completa de endpoints CRUD (havia apenas `POST /api/instrumentos`) e ausência de proteção JWT/RBAC/multi-filial.
+5. Inexistência de regras de integridade referencial para inativação (impedir inativar departamento/filial/terceirizada com instrumentos ativos).
+
+### Ações Executadas
+1. Criação da branch `002-cadastros-equipamentos` a partir de `001-iam-instrumentadores`.
+2. Atualização de `.specify/feature.json` e resolução do `spec-template`.
+3. Redação de `specs/002-cadastros-equipamentos/spec.md` (4 User Stories P1–P2, 6 Edge Cases, 16 Requisitos Funcionais `FR-001` a `FR-016`, 5 Entidades-Chave, 5 Critérios Mensuráveis `SC-001` a `SC-005`) e validação 16/16 em `checklists/requirements.md`.
