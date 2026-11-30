@@ -30,6 +30,7 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 | 2026-11-30 | `005-observabilidade-otel-grafana` | `specify` + `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/005-observabilidade-otel-grafana/` (`spec.md`, `checklists/requirements.md`, `research.md`, `data-model.md`, `contracts/observability-contracts.yaml`, `quickstart.md`, `plan.md`) + `ADR-005` | 3 *(observation manual em KafkaTemplate, RestClient.Builder no MetrikaApiClient, defesa em profundidade ERROR-only + redaction)* | 0 | N/A *(aprovado em revisão humana)* | Composes separados `dev` vs `prod` (100% sampling dev; tail-sampling + rede interna + creds obrigatórias prod) |
 | 2026-11-30 | `005-observabilidade-otel-grafana` | `tasks` + `analyze` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/005-observabilidade-otel-grafana/tasks.md` (23 tarefas em 6 fases TDD) + relatório `/speckit-analyze` | 0 *(cobertura 100%: 15/15 FRs, 7/7 métricas customizadas, 4/4 resource attrs, 0 issues)* | 0 | N/A *(pré-implementação)* | Pronto para `/speckit-implement` |
 | 2026-11-30 | `005-observabilidade-otel-grafana` | `implement` | Gemini (Antigravity) | 1 | *(preencher do painel)* | Instrumentação OTel/Micrometer/Logback `ERROR`-only nos 4 serviços + `docker-compose.observability.{dev,prod}.yml` + `infra/observability/{dev,prod,grafana}/*` + 6 classes de teste, `tasks.md` (23/23 `[X]`) | 0 *(zero novas ambiguidades na codificação)* | 0 | **41 / 41** monorepo *(13 iam + 8 equipment + 7 scheduling + 13 integration)* | 3 Docker Composes validados (`dev` e `prod` com recusa sem credenciais); 100% dos 41 testes verdes |
+| 2026-11-30 | `006-hardening-arquitetural-producao` | `specify` + `plan` | Gemini (Antigravity) | 1 | *(preencher do painel)* | `specs/006-hardening-arquitetural-producao/` (`spec.md`, `checklists/requirements.md`, `research.md`, `data-model.md`, `contracts/hardening-contracts.yaml`, `quickstart.md`, `plan.md`) + `ADR-006` | 10 *(pontos P0/P1/P2 da revisão sênior convertidos em requisitos formais antes da refatoração)* | 0 | N/A *(aguardando revisão humana de spec e plan)* | Hardening de produção: Flyway, Outbox, DLT, ShedLock, sem N+1, `fabrica-platform-common`, Dockerfiles e CI |
 
 ---
 
@@ -47,9 +48,9 @@ Este documento registra os indicadores quantitativos e qualitativos coletados em
 
 ## 3. Indicadores Consolidados (Atualizar ao Final de Cada Spec)
 
-- **Total de Specs concluídas:** `5 / 5` (`001`–`004` + `005-observabilidade-otel-grafana` concluídas)
-- **Total de ADRs registrados:** `5` (`ADR-001` a `ADR-005`)
-- **Total de ambiguidades resolvidas antes do código:** `28`
+- **Total de Specs concluídas:** `5 / 6` (`001`–`005` integradas na `main`; `006-hardening-arquitetural-producao` em revisão de `spec` + `plan`)
+- **Total de ADRs registrados:** `6` (`ADR-001` a `ADR-006`)
+- **Total de ambiguidades resolvidas antes do código:** `38`
 - **Total de retrabalhos arquiteturais pós-codificação (fase SDD):** `0`
 - **Total de tarefas SDD executadas:** `136 / 136` (`34` + `29` + `26` + `24` + `23`)
 - **Total de testes automatizados passando no monorepo:** `41 / 41` (`13` `iam-service` + `8` `equipment-service` + `7` `scheduling-service` + `13` `integration-service`, `0` falhas, `0` skips)

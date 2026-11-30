@@ -410,3 +410,22 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
   1. Em `prom/prometheus:v2.55.1`, a flag CLI do receptor OTLP é `--enable-feature=otlp-write-receiver` (em vez de `--web.enable-otlp-receiver`, exclusivo da `v3.0+`).
   2. O `micrometer-registry-otlp` (1.12) exporta timers com sufixo `_milliseconds_*` (`http_server_requests_milliseconds_*` e `fabrica_integration_polling_cycles_milliseconds_*`); dashboards Grafana atualizados para as séries exatas.
 - **Evidência de Correlação Ponta a Ponta:** um único `trace_id` (`4b2d982d6c83a5b4cd242a147c06128f`) encadeou no Tempo 11 spans atravessando `scheduling-service` (HTTP `POST /api/v1/monitoramento/executar`) → Kafka (`scheduling.calibration.commands`) → `integration-service` → chamada HTTP externa ao Metrika (`STATUS_CODE_ERROR`) → Kafka (`integration.calibration.events` + `integration.calibration.dlq`) → compensação no `scheduling-service`; no Prometheus, todas as métricas HTTP/JVM e customizadas (`fabrica_*`) foram ingeridas; no Loki, **100% dos registros foram `ERROR` (`0` `DEBUG`/`INFO`/`WARN`, `0` vazamentos de segredo)** correlacionados ao mesmo `trace_id`.
+
+
+---
+
+## Sessão 06 — 2026-11-30 — Revisão Sênior Pós-Merge e Especificação/Plano (`006-hardening-arquitetural-producao`)
+
+### Objetivo da Etapa
+- Após a aprovação e reintegração dos PRs (`fabrica-backend` PR #4 e `tcc1` PR #13) na `main`, realizou-se uma revisão crítica de Engenharia de Software Sênior sobre toda a base (`10.831` LOC de produção + `3.922` LOC de testes), convertida em uma sexta especificação SDD dedicada ao hardening para produção.
+
+### Achados da Revisão Sênior Convertidos em Spec (`006-hardening-arquitetural-producao`)
+1. **P0 — Contratos & RFC 7807:** `PageResponse` divergente no `integration-service` (`content` vs `{data, meta}`) e ausência de `@ExceptionHandler(Exception.class)` catch-all `500` em `application/problem+json`.
+2. **P0 — Persistência & Performance:** ausência de migrações versionadas (**Flyway**) e paginação em memória + `2N` queries no `PainelVencimentoService` (~2.447 queries para 1.223 instrumentos), além de `N+1` em `InstrumentoService`, `AgendamentoService` e `CertificadoService`.
+3. **P0/P1 — Mensageria Kafka:** *dual-write* sem **Transactional Outbox**, consumidores engolindo exceções sem `DefaultErrorHandler`/`DeadLetterPublishingRecoverer` (`.DLT`) e falta de guarda de ordem temporal (`updatedAt`) no `SnapshotSyncService`.
+4. **P1 — Segurança & Escala:** falta de `application-prod.yml` *fail-fast* (sem segredos default, `ddl-auto: validate`, access token `15 min`), ausência de CORS, falta de RBAC `ADMINISTRADOR` em endpoints operacionais globais e ausência de **ShedLock** nos jobs `@Scheduled`.
+5. **P2 — Modularidade & Entrega:** duplicação de infraestrutura técnica nos 4 serviços (extração de `fabrica-platform-common` sem domínio), ausência de `Dockerfile` multi-stage non-root e pipeline GitHub Actions CI.
+
+### Ações Executadas
+1. Sincronização de `main` em ambos os repositórios e criação da branch `006-hardening-arquitetural-producao` (`fabrica-backend`) e `docs/sdd-spec-006-hardening` (`tcc1`).
+2. Elaboração de `specs/006-hardening-arquitetural-producao/` (`spec.md`, `checklists/requirements.md` 16/16, `research.md`, `data-model.md`, `contracts/hardening-contracts.yaml`, `quickstart.md`, `plan.md` com *Constitution Check* 7/7 PASS) e `ADR-006`.
