@@ -1,6 +1,6 @@
 # ADR-006: Hardening Arquitetural Pós-Revisão Sênior (Flyway, Transactional Outbox, Kafka DLT, ShedLock, Eliminação de N+1 e Módulo Técnico Comum)
 
-- **Status:** Proposto / Aguardando aprovação da Spec `006`
+- **Status:** Aceito (aprovado na revisão da Spec `006`)
 - **Data:** 2026-11-30
 - **Contexto:** Revisão técnica de Engenharia de Software Sênior realizada após a integração na `main` das Specs `001`–`005` (`PR #4`).
 - **Spec Associada:** `fabrica-backend/specs/006-hardening-arquitetural-producao/`

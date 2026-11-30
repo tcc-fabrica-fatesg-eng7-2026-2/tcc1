@@ -429,3 +429,16 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
 ### Ações Executadas
 1. Sincronização de `main` em ambos os repositórios e criação da branch `006-hardening-arquitetural-producao` (`fabrica-backend`) e `docs/sdd-spec-006-hardening` (`tcc1`).
 2. Elaboração de `specs/006-hardening-arquitetural-producao/` (`spec.md`, `checklists/requirements.md` 16/16, `research.md`, `data-model.md`, `contracts/hardening-contracts.yaml`, `quickstart.md`, `plan.md` com *Constitution Check* 7/7 PASS) e `ADR-006`.
+
+
+---
+
+## Sessão 06 (Continuação) — 2026-11-30 — Tarefas (`/speckit-tasks`) e Análise (`/speckit-analyze`) da `006-hardening-arquitetural-producao`
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/setup-tasks.sh --json` e geração de `specs/006-hardening-arquitetural-producao/tasks.md` com **22 tarefas** (`T001`–`T022`) em **6 fases** sob TDD estrito.
+2. Execução de `/speckit-analyze`:
+   - **Cobertura de Requisitos (`FR-001`–`FR-016`):** 16/16 (**100%**).
+   - **Cobertura de Campos (`OutboxEvent.*` + `shedlock.*`):** 14/14 (**100%**).
+   - **Cobertura de Itens Críticos de Hardening:** 11/11 (**100%**).
+   - **Achados Críticos/Altos:** `0` (`0 CRITICAL`, `0 HIGH`, `0 MEDIUM`, `0 LOW`).
