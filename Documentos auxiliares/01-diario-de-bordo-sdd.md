@@ -300,3 +300,17 @@ Comparando com o código pré-SpecKit do `equipment-service`, o levantamento pr�
 1. Criação da branch `004-integracao-terceirizada` a partir de `003-agendamento-certificados`.
 2. Inspeção direta dos routers (`calibracoes.py`, `equipamentos.py`) e do seed do `system-api-mock` para validar regras de negócio reais do mock (ex.: obrigatoriedade de `cliente_id` quando `classificacao = 30`, envelope `data`/`meta`, `situacao = 99` + campo `certificado`).
 3. Redação de `specs/004-integracao-terceirizada/spec.md` (4 User Stories P1–P3, 6 Edge Cases, 13 Requisitos Funcionais `FR-001`–`FR-013`, 4 Entidades-Chave e 5 Critérios Mensuráveis `SC-001`–`SC-005`) e validação 16/16 em `checklists/requirements.md`.
+
+
+---
+
+## Sessão 04 (Continuação) — 2026-11-30 — Planejamento Técnico (`/speckit-plan`) da `004-integracao-terceirizada`
+
+### Ações Executadas
+1. Execução de `.specify/scripts/bash/setup-plan.sh --json` na branch `004-integracao-terceirizada`.
+2. **Phase 0 (`research.md`):** definidas 4 decisões técnicas:
+   - Uso de `RestClient` nativo do Spring Boot `3.2.0` (zero dependências externas de cliente HTTP), testado contra servidor HTTP real embarcado (`com.sun.net.httpserver.HttpServer` do JDK 21);
+   - Mapeamento exato aos endpoints do `system-api-mock` Metrika (`/api/v1/auth/token`, `/equipamentos`, `/calibracoes` com `Idempotency-Key`, polling de `situacao == 99` + `certificado`);
+   - Retries configuráveis em `5xx`/timeout, reautenticação transparente em `401`, sanitização de segredos em logs, publicação de `BookingFailed` + DLQ (`integration.calibration.dlq`) e isolamento de erros por item no lote de polling;
+   - Consumo idempotente de `CalibrationConcluded` gravando `LogIntegracao(ERP_EXPORT_AUDIT)`.
+3. **Phase 1 (Design & Contratos):** gerados e validados `data-model.md`, `contracts/integration-openapi.yaml`, `contracts/integration-events.json`, `quickstart.md` e `plan.md` (*Constitution Check* **APROVADO** nos 7 princípios — incluindo Princípio VI ACL/Resiliência).
