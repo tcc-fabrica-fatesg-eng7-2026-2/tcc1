@@ -1,0 +1,47 @@
+\chapter{Desenvolvimento}
+
+Este capítulo detalha as etapas de engenharia, modelagem e implementação do sistema computacional para controle e automação do ciclo de calibração metrológica. São apresentados os requisitos do sistema, a arquitetura de microsserviços conteinerizados em Java e Spring Boot com orientação a eventos, os módulos do protótipo desenvolvido e a aplicação da metodologia \textit{Spec-Kit} e TDD na construção do software.
+
+\section{Levantamento de Requisitos e Regras de Negócio}
+\label{sec:requisitos}
+
+\subsection{Fluxo Funcional do Ciclo de Calibração}
+\label{subsec:fluxo-funcional}
+
+Antes de definir a arquitetura do sistema, foi preciso mapear o fluxo funcional que o software deve atender. Esse mapeamento organiza em etapas encadeadas as atividades que hoje são feitas manualmente pela equipe de metrologia, desde o cadastro do instrumento até a aprovação do certificado de calibração. A Figura~\ref{fig:fluxograma-funcional} apresenta esse fluxo, que serviu de base para levantar os requisitos funcionais descritos nesta seção.
+
+% Padrão ABNT (NBR 14724): título acima da figura, fonte abaixo.
+\begin{figure}[htbp]
+    \centering
+    \caption{Fluxograma funcional do sistema de registro e gestão de calibração}
+    \label{fig:fluxograma-funcional}
+    \input{figuras/fluxograma_registro_calibracao}
+    \fonte{Elaborado pelos autores (2026).}
+\end{figure}
+
+O fluxo tem nove etapas sequenciais, que podem ser agrupadas em três blocos.
+
+O primeiro bloco, formado pelas etapas 1 a 3, trata dos dados mestres do instrumento. No \textbf{cadastro do instrumento} (etapa 1) são registradas a identificação e a localização (TAG atual e anterior, cor da etiqueta, área, localização, equipamento e descrição) e as características técnicas (faixa e faixa de uso, unidade, criticidade, enquadramento como PCC, PPRO, norma ou controle e indicação de equipamento crítico). Na \textbf{gestão da calibração} (etapa 2) ficam a data da última calibração e a da próxima, a periodicidade em dias, a classificação anual ou semestral, o erro máximo aceitável, o status de aprovação, a correção e as observações. Na \textbf{rastreabilidade} (etapa 3) ficam o certificado anterior e o atual, o número SAP, o número do plano, a empresa contratada, o responsável pela validação e o histórico de alterações e calibrações.
+
+O segundo bloco, formado pelas etapas 4 e 5, trata dos certificados. O sistema mantém um \textbf{repositório de certificados em PDF} (etapa 4), vinculados ao instrumento e à calibração a que se referem. Em seguida, faz a \textbf{leitura e extração do PDF} (etapa 5): obtém o texto do documento, usando reconhecimento óptico de caracteres (OCR) quando o certificado é digitalizado, e extrai os campos que podem ser comparados com o cadastro.
+
+O terceiro bloco, formado pelas etapas 6 a 9, trata da conferência e da decisão. Na \textbf{comparação automática PDF $\times$ sistema} (etapa 6), cada campo extraído é confrontado com o valor cadastrado. A comparação cobre identificação e localização, características técnicas, dados de gestão, rastreabilidade e os resultados do certificado (erro encontrado, erro máximo aceitável e correção). O \textbf{resultado da conferência} (etapa 7) classifica cada campo como correspondente, divergente, não localizado ou não aplicável, e gera um relatório com o valor cadastrado, o valor lido no PDF e a diferença entre eles. Na \textbf{decisão do responsável} (etapa 8), uma pessoa autorizada analisa as divergências, confirma os dados extraídos e decide se o certificado pode seguir. Por fim, na etapa de \textbf{aprovação ou pendência} (etapa 9), o certificado sem divergências segue para aprovação. Se houver divergências, a aprovação automática é bloqueada e abre-se uma pendência, que exige correção ou justificativa documentada.
+
+Três módulos de apoio completam o fluxo principal. O módulo de \textbf{tratamento de divergências}, acionado a partir da comparação, mostra o campo divergente junto com a evidência no PDF. Ele permite corrigir o cadastro, substituir o certificado ou registrar um aceite justificado, sempre com usuário, data e motivo, e sem sobrescrever o registro original sem trilha de auditoria. O módulo de \textbf{consulta e histórico} reúne a ficha do instrumento, os certificados anexados, as calibrações anteriores, as alterações e o histórico de pendências. Já o \textbf{painel de periodicidade} filtra os instrumentos por periodicidade, mês e ano, conta os vencimentos e classifica cada instrumento como em dia, a vencer, vencido ou em calibração. Essa visão corresponde ao relatório Farol, detalhado na Seção~\ref{sec:implementacao}.
+
+\textcolor{red}{(Complementar aqui os demais requisitos: periodicidades semestral e anual, geração do relatório Farol, batimento de certificados contra o fornecedor Suporty Calibrações, justificativas para instrumentos extraviados/descartados e requisitos não funcionais de desempenho e escalabilidade assíncrona.)}
+
+\section{Arquitetura da Solução e Modelagem de Eventos}
+\label{sec:arquitetura}
+
+\textcolor{red}{(Apresentar aqui o diagrama arquitetural da solução destacando a divisão dos microsserviços em Java/Spring Boot, a estratégia de conteinerização com Docker e a orquestração via mensageria assíncrona. Detalhar o papel dos eventos de domínio mapeados no ciclo metrológico, tais como: InstrumentoCadastrado, CalibracaoAgendada, CertificadoRecebido e DivergenciaDetectada, demonstrando o desacoplamento temporal e espacial entre os serviços.)}
+
+\section{Implementação do Protótipo Funcional}
+\label{sec:implementacao}
+
+\textcolor{red}{(Apresentar aqui a construção prática do software: a stack tecnológica escolhida (Java, ecossistema Spring Boot, Docker e mensageria), a implementação do microsserviço de inventário e revisões, o mecanismo de projeção reativa do relatório Farol, a construção do serviço simulador Mock da Suporty Calibrações para envio assíncrono de relatórios/certificados, e as telas/dashboards do sistema com capturas de tela e explicações de usabilidade.)}
+
+\section{Validação e Testes com Spec-Kit e TDD}
+\label{sec:testes}
+
+\textcolor{red}{(Demonstrar aqui como as especificações executáveis foram implementadas antes da codificação das regras de negócio nos microsserviços. Incluir trechos de código de testes unitários e de integração com JUnit e Spring Test, comprovações da execução do ciclo Red-Green-Refactor e validações de cenários de divergência no batimento automático de certificados.)}
