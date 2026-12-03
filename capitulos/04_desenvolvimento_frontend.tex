@@ -1,0 +1,153 @@
+% ========================================================================
+% CAPÍTULO 4 — DESENVOLVIMENTO DO FRONTEND SOB A METODOLOGIA SDD
+% ========================================================================
+\chapter{Desenvolvimento do Frontend sob a Metodologia SDD}
+\label{cap:desenvolvimento-frontend}
+
+Este capítulo descreve a construção da interface de usuário da plataforma (\texttt{fabrica-frontend}) com a mesma metodologia aplicada ao \textit{backend}. A camada \textit{frontend} foi desenvolvida depois que os contratos do \texttt{api-gateway} estavam estáveis, o que permitiu verificar se os resultados do SDD observados no Capítulo~\ref{cap:desenvolvimento-backend} se repetem na construção de interfaces. As informações deste capítulo provêm dos registros versionados no próprio repositório (\texttt{docs/tcc/}): diário de bordo, três ADRs, a base de métricas \texttt{metrics.json} e o comparativo com o protótipo anterior.
+
+% ------------------------------------------------------------------------
+\section{Linha de Base: Protótipo Anterior sem SDD}
+\label{sec:baseline-frontend}
+
+Antes deste trabalho existia um protótipo de interface (\texttt{frontend-system-api-mock}) construído de forma exploratória sobre o simulador \textit{Metrika}. A análise desse protótipo, registrada em \texttt{05-comparativo-antes-vs-sdd.md}, serviu como linha de base e revelou quatro limitações:
+\begin{enumerate}[label=\alph*)]
+    \item atendia ao sistema da empresa terceirizada, e não ao domínio da fábrica (planilha \texttt{AN-NR-MAN-1001} e serviços do \texttt{fabrica-backend});
+    \item era escrito em JavaScript, sem verificação estática de tipos nem contratos com a API;
+    \item não possuía nenhum teste automatizado;
+    \item oferecia apenas autenticação básica, sem controle de acesso por perfil nem isolamento por filial.
+\end{enumerate}
+
+% ------------------------------------------------------------------------
+\section{Governança SDD no Repositório do Frontend}
+\label{sec:governanca-frontend}
+
+O \textit{GitHub Spec Kit} (\texttt{specify-cli 1.4.7.dev0}) foi inicializado no repositório com a mesma integração usada no \textit{backend} (\texttt{--integration agy}), e o primeiro \textit{Pull Request} (PR~\#1) foi dedicado exclusivamente à governança, sem nenhum código de aplicação. A \texttt{Constitution v1.0.0} do \textit{frontend} fixou sete princípios:
+\begin{enumerate}[label=P\Roman*:]
+    \item especificação antes do código (\textit{Spec-First}), sem exceções;
+    \item arquitetura modular por domínio, com um único ponto de comunicação: o \texttt{api-gateway} (\texttt{http://localhost:8080/api/v1/...});
+    \item contratos tipados explícitos e tratamento padronizado de erros no formato \textit{Problem Details} \cite{nottingham2023rfc9457};
+    \item testes escritos antes da implementação (TDD), derivados dos critérios de aceitação \cite{beck2003tdd};
+    \item segurança no cliente: controle de acesso por perfil (\texttt{ADMINISTRADOR} e \texttt{INSTRUMENTADOR}), isolamento por filial e nenhuma credencial exposta em URLs ou registros do navegador;
+    \item usabilidade industrial e acessibilidade, com aderência aos campos da planilha \texttt{AN-NR-MAN-1001};
+    \item rastreabilidade acadêmica contínua, incluindo a contabilização dos \textit{tokens} consumidos em cada fase.
+\end{enumerate}
+
+O sétimo princípio é a principal diferença em relação ao \textit{backend}: para cumpri-lo, a equipe criou o utilitário \texttt{scripts/tcc-token-tracker.mjs}, que lê o registro de execução do agente (\texttt{transcript.jsonl}) ao final de cada fase e grava os \textit{tokens} de entrada, saída e \textit{cache} em \texttt{metrics.json}. Esses dados, ausentes no \textit{backend}, são a base da análise de custo do Capítulo~\ref{cap:resultados}.
+
+As decisões estruturais foram registradas em três ADRs, resumidos no Quadro~\ref{quad:adrs-frontend}.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Registros de decisão arquitetural do \textit{frontend} (\texttt{ADR-001} a \texttt{ADR-003})}
+\label{quad:adrs-frontend}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{1.5cm}|L{4.0cm}|Y|}
+\hline
+\textbf{ID} & \textbf{Decisão} & \textbf{Justificativa e impacto} \\
+\hline
+\texttt{ADR-001} & Governança SDD e \textit{stack} do \textit{frontend} & Spec Kit instalado e \textit{Constitution} ratificada antes de qualquer código; \textit{stack} React~19 + TypeScript \texttt{strict} + Vite, com suíte de testes Vitest + Testing Library + MSW. \\
+\hline
+\texttt{ADR-002} & Arquitetura base: autenticação, cliente HTTP e IAM & Módulos por domínio sobre uma camada técnica neutra (\texttt{src/shared/}); cliente HTTP único com renovação de sessão e correlação de requisições. \\
+\hline
+\texttt{ADR-003} & Especificação antecipada das \texttt{Specs 002}--\texttt{005} e Docker & Todas as especificações restantes escritas antes da implementação, cobrindo os \textit{endpoints} dos cinco microsserviços; empacotamento Docker de produção antecipado. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \texttt{fabrica-frontend/docs/tcc/03-registro-decisoes-adrs/} (2026).}
+\end{quadro}
+
+% ------------------------------------------------------------------------
+\section{Arquitetura e \textit{Stack} do Frontend}
+\label{sec:arquitetura-frontend}
+
+A aplicação é uma \textit{Single Page Application} (SPA) organizada em cinco módulos de domínio, que correspondem aos serviços do \textit{backend}, sobre uma camada técnica compartilhada (Figura~\ref{fig:arquitetura-frontend}). Toda comunicação passa por um único cliente HTTP, que anexa o \textit{token} de acesso, renova a sessão quando ele expira -- uma única renovação por vez, mesmo com várias requisições simultâneas (\textit{single-flight}) --, propaga o identificador \texttt{X-Correlation-Id} e converte as respostas de erro do \textit{gateway} em mensagens padronizadas.
+
+\begin{figure}[!htb]
+\centering
+\caption{Arquitetura do \textit{frontend} (\texttt{fabrica-frontend}) e integração com o \texttt{api-gateway}}
+\label{fig:arquitetura-frontend}
+\input{figuras/fig05_arquitetura_frontend}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{figure}
+
+O Quadro~\ref{quad:stack-frontend} apresenta as tecnologias adotadas e o papel de cada uma.
+
+\begin{quadro}[!htb]
+\centering
+\caption{\textit{Stack} tecnológica do \textit{frontend}}
+\label{quad:stack-frontend}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{3.2cm}|L{4.4cm}|Y|}
+\hline
+\textbf{Camada} & \textbf{Tecnologia} & \textbf{Papel} \\
+\hline
+Linguagem e \textit{build} & TypeScript 5.8 (\texttt{strict}) e Vite 6 & Verificação estática de tipos e empacotamento rápido da aplicação. \\
+\hline
+Interface & React 19, Tailwind CSS 4 e \texttt{lucide-react} & Componentes reutilizáveis e acessíveis, com estilo padronizado. \\
+\hline
+Navegação e dados & React Router 7 e TanStack Query 5 & Rotas protegidas por perfil; \textit{cache}, recarga e estados de carregamento das consultas à API. \\
+\hline
+Formulários e contratos & React Hook Form e Zod & Validação dos formulários e dos dados recebidos, derivada dos contratos OpenAPI~3.1 do \textit{backend} \cite{openapi2021spec}. \\
+\hline
+Testes & Vitest, Testing Library e MSW v2 & TDD com simulação das respostas do \textit{gateway} (\textit{Mock Service Worker}), sem depender do \textit{backend} em execução. \\
+\hline
+Entrega & Docker (Nginx sem privilégios de \textit{root}) e GitHub Actions & Imagem de produção e \textit{pipeline} que executa tipos, \textit{lint}, testes, \textit{build} e construção da imagem a cada alteração. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base no \texttt{ADR-001} e no \texttt{package.json} do \texttt{fabrica-frontend} (2026).}
+\end{quadro}
+
+% ------------------------------------------------------------------------
+\section{Evolução Incremental por Especificações}
+\label{sec:specs-frontend}
+
+O \textit{frontend} foi dividido em cinco especificações, entregues em oito \textit{Pull Requests} no dia 01/12/2026. Cada especificação percorreu as fases \texttt{specify}, \texttt{plan}, \texttt{tasks}, \texttt{analyze} e \texttt{implement}:
+
+\begin{enumerate}[label=Spec 00\arabic*:]
+    \item \texttt{001-fundacao-auth-iam} (20 requisitos funcionais, 35 tarefas): estrutura do projeto, cliente HTTP, tela de \textit{login} com indicador de disponibilidade do \textit{gateway}, \textit{shell} de navegação com identificação do perfil e da filial (``Acesso Global'' para administradores globais) e gestão de instrumentadores com paginação, filtros, formulários validados e inativação lógica. Antes do código, a especificação resolveu quatro ambiguidades, entre elas a renovação concorrente de sessão e a edição parcial de instrumentadores (\textit{login} somente leitura e senha opcional).
+    \item \texttt{002-cadastros-equipamentos-importacao} (12 requisitos, 21 tarefas): cadastros de filiais, departamentos, terceirizadas e instrumentos da \texttt{AN-NR-MAN-1001}, importação em lote de planilhas \texttt{.xlsx}/\texttt{.csv} com relatório por linha e parâmetros operacionais com precedência entre filial e configuração global.
+    \item \texttt{003-painel-agendamentos-certificados} (10 requisitos, 19 tarefas): painel de vencimentos com filtros, ajuste do cronograma do instrumento, disparo manual do monitoramento, ciclo de vida dos agendamentos (criação, aprovação, reenvio e cancelamento com motivo) e certificados, com \textit{download} autenticado do PDF e validação metrológica \texttt{APROVADO}/\texttt{REPROVADO}, incluindo o reagendamento corretivo.
+    \item \texttt{004-integracoes-notificacoes} (8 requisitos, 13 tarefas): acompanhamento das integrações com a terceirizada e com o ERP, logs de auditoria, sincronização manual de certificados, histórico e reenvio de notificações e cadastro de canais externos (\textit{webhook} e e-mail) com segredos sempre mascarados.
+    \item \texttt{005-hardening-observabilidade-e2e} (6 requisitos, 7 tarefas): tratamento global de falhas de renderização (\texttt{ErrorBoundary}), cópia do \texttt{X-Correlation-Id} para suporte, imagem Docker de produção, \textit{pipeline} de integração contínua e um teste de regressão que percorre, em uma única jornada, \textit{login}, cadastros, painel, agendamentos, certificados, integrações, notificações e \textit{logout}.
+\end{enumerate}
+
+Uma decisão de processo merece destaque: depois da \texttt{Spec 001}, a equipe escreveu de uma vez as especificações completas das \texttt{Specs 002} a \texttt{005} (32 documentos), e só então implementou cada uma em seu próprio \textit{Pull Request} (\texttt{ADR-003}). Com isso, a cobertura dos \textit{endpoints} do \textit{backend} foi verificada antes de qualquer tela ser codificada.
+
+% ------------------------------------------------------------------------
+\section{Evidências de Validação do Frontend}
+\label{sec:validacao-frontend}
+
+Ao final de cada especificação, a equipe executou cinco verificações automáticas: checagem de tipos, \textit{lint}, testes, \textit{build} de produção e os testes do utilitário de métricas. A Tabela~\ref{tab:validacao-frontend} mostra a evolução por especificação.
+
+\begin{table}[!htb]
+\centering
+\caption{Evolução das especificações do \textit{frontend} e resultado das verificações automáticas}
+\label{tab:validacao-frontend}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrrrc@{}}
+\toprule
+\textbf{Especificação} & \textbf{FRs} & \textbf{Tarefas} & \textbf{Testes (acum.)} & \textbf{Suítes} & \textbf{Tipos / \textit{lint} / \textit{build}} \\
+\midrule
+\texttt{001-fundacao-auth-iam} & 20 & 35 & 26 / 26 & 7 & OK \\
+\texttt{002-cadastros-equipamentos-importacao} & 12 & 21 & 37 / 37 & 12 & OK \\
+\texttt{003-painel-agendamentos-certificados} & 10 & 19 & 43 / 43 & 16 & OK \\
+\texttt{004-integracoes-notificacoes} & 8 & 13 & 48 / 48 & 19 & OK \\
+\texttt{005-hardening-observabilidade-e2e} & 6 & 7 & 51 / 51 & 21 & OK \\
+\midrule
+Total (5 especificações) & 56 & 95 & 51 / 51 & 21 & 0 erros \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \texttt{fabrica-frontend/docs/tcc/01-diario-de-bordo-sdd.md} (2026). Além dos 51 testes da aplicação, o utilitário de métricas tem 6 testes próprios, totalizando 57.}
+\end{table}
+
+Ao final, o repositório reúne cerca de 10,9 mil linhas de TypeScript de produção e 4,0 mil linhas de testes e simulações de API, distribuídas em 21 suítes. Todas as telas consomem exclusivamente o \texttt{api-gateway}, e os cinco módulos cobrem os \textit{endpoints} dos cinco microsserviços do \textit{backend}.
+
+\subsection{Problemas Antecipados pela Especificação e Defeitos Capturados pelo TDD}
+
+Assim como no \textit{backend}, parte dos problemas foi encontrada antes do código, ao confrontar a especificação com o código real do \textit{backend}:
+\begin{enumerate}[label=\alph*)]
+    \item ao cruzar as rotas declaradas em cada microsserviço com a configuração do \texttt{api-gateway}, a equipe verificou que a rota \texttt{PUT /api/v1/\allowbreak instrumentos/\allowbreak\{id\}/\allowbreak cronograma}, do \texttt{scheduling-service}, era capturada pela regra genérica \texttt{/api/v1/\allowbreak instrumentos/**}, que encaminha ao \texttt{equipment-service}. O conflito foi documentado na \texttt{Spec 003} e no \texttt{ADR-003} antes da implementação da tela;
+    \item na \texttt{Spec 004}, a leitura direta das classes de resposta do \texttt{notification-service} fixou os nomes exatos dos campos (por exemplo, \texttt{ultimoErro}, \texttt{destinoSanitizado} e \texttt{possuiSegredo}), evitando divergências que só apareceriam em tempo de execução.
+\end{enumerate}
+
+Durante a implementação, os testes da \texttt{Spec 001} revelaram dois defeitos antes de a aplicação ser aberta no navegador: uma incompatibilidade entre o sinal de cancelamento de requisições do ambiente de testes (\texttt{jsdom}) e o \texttt{fetch} nativo do Node.js, corrigida no cliente HTTP, e a duplicação do botão de fechar o menu entre as versões \textit{desktop} e móvel do \textit{shell}. Não houve retrabalho de requisitos após o início do código em nenhuma das cinco especificações.

@@ -1,11 +1,89 @@
+% ========================================================================
+% CAPÍTULO 6 — CONCLUSÃO
+% ========================================================================
 \chapter{Conclusão}
+\label{cap:conclusao}
 
-Este capítulo sintetiza as principais contribuições deste trabalho de conclusão de curso, revisitando o alcance dos objetivos propostos, destacando as limitações identificadas durante o desenvolvimento e apontando oportunidades para trabalhos futuros.
+% ------------------------------------------------------------------------
+\section{Resumo do Trabalho}
+\label{sec:resumo-trabalho}
 
-\section{Síntese do Trabalho e Contribuições}
+Este trabalho partiu de um problema industrial concreto: o controle manual, por planilha eletrônica, da calibração de 1.223 instrumentos metrológicos registrados na \texttt{AN-NR-MAN-1001}. Esse controle exige esforço repetitivo dos instrumentistas, está sujeito a erros de digitação e depende de consultas manuais ao sistema da empresa terceirizada, que não envia notificações. O problema foi usado como objeto empírico para avaliar a metodologia \textit{Specification-Driven Development} (SDD), na qual especificações, contratos e critérios verificáveis são escritos e aprovados antes do código, com apoio de agentes de IA.
 
-\textcolor{red}{(Apresentar aqui o resumo completo do projeto: demonstrar como a integração entre Engenharia de Software, microsserviços conteinerizados em Java/Spring Boot, Arquitetura Orientada a Eventos (EDA) e práticas de Spec-Kit/TDD permitiu transformar um processo fabril frágil e baseado em planilhas manuais em uma plataforma escalável, resiliente e totalmente auditável para o ciclo metrológico industrial.)}
+O método foi aplicado com o \textit{GitHub Spec Kit} e o agente Antigravity (modelos Gemini), sob revisão humana em cada transição de fase, e enquadrado como pesquisa aplicada nos moldes da \textit{Design Science Research} combinada a um estudo de caso \cite{dresch2015dsr, yin2015estudo}. Foram construídas as duas camadas da plataforma. O \textit{backend} reúne sete módulos em Java~21 e Spring Boot~3.2 -- cinco microsserviços de domínio, um \textit{API Gateway} e uma biblioteca técnica --, integrados por Apache Kafka, com bancos isolados, \textit{Saga}, \textit{Transactional Outbox}, observabilidade distribuída e integração com o simulador da terceirizada (Capítulo~\ref{cap:desenvolvimento-backend}). O \textit{frontend} é uma aplicação React~19 com TypeScript, organizada em cinco módulos de domínio que consomem exclusivamente o \textit{gateway} (Capítulo~\ref{cap:desenvolvimento-frontend}).
 
-\section{Trabalhos Futuros}
+Ao todo, foram executadas 12 especificações, com 168 requisitos funcionais e 281 tarefas, e entregues 129 testes automatizados sem falhas. Foram resolvidas 54 ambiguidades antes da codificação e não houve retrabalho de requisito depois dela (Capítulo~\ref{cap:resultados}). O fluxo completo -- importação da planilha, painel de vencimentos, agendamento, coleta do certificado, validação metrológica e notificação -- pode ser executado pela plataforma.
 
-\textcolor{red}{(Indicar aqui as sugestões de continuidade e evolução do sistema, tais como: a orquestração avançada dos contêineres com Kubernetes em ambientes multi-cloud distribuídos, o desenvolvimento de modelos preditivos baseados em séries temporais/Machine Learning para antecipar desvios e derivas metrológicas em equipamentos críticos, e a integração com leitores RFID/QR Code no chão de fábrica para localização física de instrumentos.)}
+% ------------------------------------------------------------------------
+\section{Atendimento aos Objetivos}
+\label{sec:atendimento-objetivos}
+
+O objetivo geral -- construir uma solução automatizada para o agendamento de calibrações e a integração de certificados, avaliando a eficácia do SDD durante o ciclo de vida do projeto -- foi atendido. O Quadro~\ref{quad:atendimento-objetivos} relaciona cada objetivo específico às entregas correspondentes.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Relação entre os objetivos específicos e as entregas do trabalho}
+\label{quad:atendimento-objetivos}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{5.0cm}|Y|L{2.1cm}|}
+\hline
+\textbf{Objetivo específico} & \textbf{Entrega correspondente} & \textbf{Situação} \\
+\hline
+1) Levantar o fluxo manual da planilha \texttt{AN-NR-MAN-1001} & Análise quantitativa da planilha (Tabela~\ref{tab:planilha-insumo}) e diagnóstico da linha de base pré-SpecKit (Seção~\ref{sec:diagnostico-baseline}). & Atendido \\
+\hline
+2) Elaborar artefatos arquiteturais, \textit{Bounded Contexts} e contratos com SDD & Duas \textit{Constitutions}, dez ADRs, 12 especificações e contratos OpenAPI~3.1 e JSON Schema (Seções~\ref{sec:governanca-sdd} e~\ref{sec:governanca-frontend}; Apêndices~\ref{ap:adrs} e~\ref{ap:contratos}). & Atendido \\
+\hline
+3) Desenvolver o módulo agendador de prazos e estados & \texttt{scheduling-service} (painel, monitoramento e \textit{Saga}) e as telas de painel e agendamentos do \textit{frontend} (\texttt{Spec 003}). & Atendido \\
+\hline
+4) Implementar a rotina em segundo plano de busca e persistência de certificados & \texttt{integration-service} com \textit{polling} sobre o simulador \textit{Metrika}, \textit{proxy} de PDF e \textit{download} autenticado no \textit{frontend}. & Atendido, sobre simulador \\
+\hline
+5) Integrar de forma assíncrona a atualização, notificação e rastreabilidade dos certificados & Eventos Kafka com \textit{Outbox}, \texttt{notification-service} (e-mail e \textit{webhook}) e telas de integrações e notificações (\texttt{Spec 004} do \textit{frontend}). & Atendido \\
+\hline
+6) Avaliar os impactos do SDD na previsibilidade, nas ambiguidades e nos testes & Indicadores das 12 especificações, testes estatísticos, consumo de \textit{tokens} e estimativa de custo (Capítulo~\ref{cap:resultados}). & Atendido, com as ressalvas da Seção~\ref{sec:ameacas} \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{quadro}
+
+% ------------------------------------------------------------------------
+\section{Resposta à Questão de Pesquisa}
+\label{sec:resposta-questao}
+
+A questão norteadora indagava em que medida a adoção sistemática do SDD reduz ambiguidades e retrabalho arquitetural no desenvolvimento de um \textit{backend} distribuído para automação de calibrações industriais. Os resultados indicam efeito favorável, e esse efeito se estendeu ao \textit{frontend}.
+
+Quanto às ambiguidades, o método deslocou sua descoberta para antes do código: 46 no \textit{backend} e oito no \textit{frontend}, além de dois conflitos de contrato encontrados ao confrontar a especificação da interface com o código do \textit{backend}. Grande parte desses problemas surgiu ao comparar a especificação com os insumos reais -- a planilha industrial, o contrato do simulador \textit{Metrika} e a configuração do \textit{gateway} --, como no caso da suposição de \textit{webhooks} inexistentes na terceirizada (\texttt{ADR-004}).
+
+Quanto ao retrabalho, nenhuma das 12 especificações exigiu revisão de requisitos após o início do código; pelo intervalo de Clopper-Pearson, a taxa real tende a ficar abaixo de cerca de um quarto das especificações. Os defeitos que surgiram durante a implementação foram locais e capturados pelos testes antes do \textit{commit} \cite{beck2003tdd}.
+
+Quanto à previsibilidade, o número de tarefas acompanhou o número de requisitos ($\rho = 0{,}93$), com proporção praticamente igual nas duas camadas (1,66 e 1,70 tarefa por requisito).
+
+Esses resultados sustentam a adequação do SDD ao cenário estudado. Por se tratar de um estudo de caso único, com 12 especificações e apoio de agentes de IA, não permitem generalização estatística para outros contextos.
+
+% ------------------------------------------------------------------------
+\section{Contribuições}
+\label{sec:contribuicoes}
+
+Do ponto de vista prático, o trabalho entrega uma plataforma que cobre o ciclo metrológico do cadastro do instrumento à validação técnica do certificado, com importação da planilha existente, isolamento por filial, rastreabilidade para auditorias, notificações e uma interface que expõe todas essas funções aos administradores e instrumentadores.
+
+Do ponto de vista acadêmico, o trabalho registra de forma versionada a aplicação do SDD com o \textit{GitHub Spec Kit} \cite{github2025speckit} em dois repositórios: diários de bordo, decisões arquiteturais, indicadores por especificação e, no \textit{frontend}, o consumo real de \textit{tokens} por fase. A partir desses dados, apresenta uma estimativa do custo do método em sete modelos de três fornecedores, mostrando que as fases anteriores ao código representam cerca de um terço do consumo e que o reaproveitamento de \textit{cache} reduz o custo em cerca de cinco vezes. Esse registro permite que o processo seja examinado e reproduzido.
+
+% ------------------------------------------------------------------------
+\section{Síntese Final}
+\label{sec:sintese-final}
+
+O SDD mostrou-se adequado para conduzir agentes de IA na construção de um sistema distribuído com regras de negócio reguladas. Ao exigir que a intenção fosse escrita, revisada e confrontada com os insumos reais antes do código, o método transformou o agente de um gerador de código em um executor de especificações aprovadas. O custo dessa disciplina -- cerca de um terço dos \textit{tokens} e o esforço humano de revisão em cada fase -- foi compensado pela ausência de retrabalho e pela previsibilidade das entregas. O trabalho também mostra que esse resultado depende de pré-condições: especificações revisadas por pessoas, contratos formais entre as camadas e testes escritos antes da implementação.
+
+% ------------------------------------------------------------------------
+\section{Sugestões para Trabalhos Futuros}
+\label{sec:trabalhos-futuros}
+
+A partir das limitações identificadas, sugerem-se as seguintes continuidades:
+\begin{itemize}
+    \item validar a plataforma com os instrumentadores, em ambiente real, medindo o tempo gasto no controle de calibrações antes e depois da adoção;
+    \item substituir o simulador \textit{Metrika} pela integração com o sistema real da terceirizada e implementar o adaptador para o ERP SAP a partir do evento \texttt{CalibrationConcluded} já existente;
+    \item repetir o estudo com mais projetos e equipes, e com um grupo de controle sem SDD, para obter amostras que permitam testes estatísticos com maior poder;
+    \item registrar o consumo de \textit{tokens} desde o início em todas as camadas e comparar experimentalmente modelos de diferentes fornecedores executando as mesmas especificações, avaliando custo e qualidade;
+    \item orquestrar os contêineres com Kubernetes, com escalonamento automático dos serviços;
+    \item desenvolver modelos preditivos sobre o histórico de calibrações para antecipar desvios metrológicos em instrumentos críticos;
+    \item integrar leitores de QR Code ou RFID no chão de fábrica para identificar fisicamente os instrumentos.
+\end{itemize}

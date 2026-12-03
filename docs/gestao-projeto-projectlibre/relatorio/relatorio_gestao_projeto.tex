@@ -1,0 +1,333 @@
+% ========================================================================
+% RELATÓRIO DE GESTÃO DO PROJETO — TCC / Fábrica de Software (2026/2)
+% Compilar:  python gantt.py && python tabelas.py && latexmk -pdf relatorio_gestao_projeto.tex
+% ========================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{longtable,tabularx,booktabs,array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{pdflscape}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{fundo}{HTML}{EAF1F8}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\captionsetup{font=small,labelfont=bf}
+% \input não funciona dentro de tabelas; \@@input (primitivo) funciona
+\makeatletter\newcommand{\inputtab}[1]{\@@input #1 }\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Relatório de Gestão do Projeto}
+\rhead{\small TCC -- Fábrica de Software 2026/2}
+\cfoot{\thepage}
+
+\newcommand{\caixa}[2]{\par\noindent\colorbox{fundo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{#1}\par #2}}\par\medskip}
+
+\begin{document}
+
+% ------------------------------------------------------------------------
+\begin{titlepage}
+\centering
+{\large FACULDADE SENAI FATESG\\ CURSO SUPERIOR DE BACHARELADO EM ENGENHARIA DE SOFTWARE\par}
+\vspace{3cm}
+{\Huge\bfseries\color{azul} Relatório de Gestão do Projeto\par}
+\vspace{0.8cm}
+{\Large Desenvolvimento de Aplicação para Gestão de Certificados de Calibração:\\ Avaliação do Uso de \emph{Specification-Driven Development} (SDD)\\ em Soluções Industriais\par}
+\vspace{1.5cm}
+{\large Planejamento, linha de base e acompanhamento\\ (ProjectLibre e GitHub Projects)\par}
+\vspace{1.5cm}
+{\normalsize Daniel Douglas Melo Gomes Neto\\ José Carlos Vaz Felipe\\ Lucas Alves Dos Reis\\ Pedro Henrique Pereira Medeiros Spíndola\par}
+\vspace{0.8cm}
+{\normalsize Orientadora: Profª Ramyres Aquino\par}
+\vfill
+{\normalsize Goiânia-GO, dezembro de 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ========================================================================
+\section{Identificação do projeto}
+
+\begin{tabularx}{\linewidth}{P{4.2cm}X}
+\toprule
+Projeto & Aplicação para gestão de certificados de calibração (Fábrica de Software), desenvolvida e avaliada com \emph{Specification-Driven Development} (SDD) \\
+Período & \textbf{29/07/2026} (criação do repositório no GitHub) a \textbf{03/12/2026} (entrega do documento e do sistema); apresentação à banca em \textbf{09/12/2026} \\
+Data de status & 03/12/2026 \\
+Equipe & Daniel Douglas, José Carlos, Lucas Alves, Pedro Henrique \\
+Orientação & Profª Ramyres Aquino (reuniões semanais e revisão final) \\
+Ferramentas de gestão & ProjectLibre 1.9.8 (EAP, cronograma, linha de base, recursos) e GitHub Projects (quadro de tarefas, \emph{issues} e \emph{pull requests}) \\
+Repositórios & \texttt{tcc1} (monografia e gestão), \texttt{fabrica-backend}, \texttt{fabrica-frontend}, \texttt{system-api-mock} \\
+\bottomrule
+\end{tabularx}
+
+\section{Objetivo e escopo}
+
+\textbf{Objetivo do projeto.} Entregar, até 03/12/2026, (i) um sistema de gestão do ciclo de calibração de instrumentos --- \emph{backend} em microsserviços Java/Spring, \emph{frontend} em React e um simulador (\emph{mock}) da certificadora --- e (ii) a monografia que avalia o uso de SDD nesse desenvolvimento.
+
+\textbf{Entregas principais.}
+\begin{itemize}
+\item Plano de Pesquisa (marco de 04/09).
+\item Simulador \emph{mock} da certificadora (1ª versão em 27/10).
+\item \emph{Backend}: microsserviços orientados a eventos, algoritmo de batimento desenvolvido com TDD e Spec Kit, serviços em contêineres Docker.
+\item \emph{Frontend} em React/TypeScript (specs 001--005).
+\item Monografia em LaTeX, revisada pela orientadora (marco de 03/12).
+\item Apresentação à banca (09/12).
+\end{itemize}
+
+\textbf{Fora do escopo.} Integração direta com a API da certificadora (substituída pelo \emph{mock} --- ver Seção~\ref{sec:riscos}) e implantação em produção.
+
+% ========================================================================
+\newpage
+\section{Estrutura Analítica do Projeto (EAP)}
+
+A EAP tem seis fases e 22 pacotes de trabalho/marcos (Figura~\ref{fig:eap}). É a mesma estrutura cadastrada no ProjectLibre.
+
+\begin{center}
+\centering
+\begin{tikzpicture}[
+  raiz/.style={draw=azul,fill=azul,text=white,font=\bfseries\small,rounded corners=2pt,inner sep=5pt},
+  fase/.style={draw=azul,fill=fundo,font=\bfseries\scriptsize,rounded corners=2pt,text width=2.6cm,align=center,minimum height=1.0cm,execute at begin node={\hyphenpenalty=10000}},
+  item/.style={font=\scriptsize,text width=2.5cm,align=flush left,execute at begin node={\hyphenpenalty=10000}},
+  >={Stealth[length=4pt]}]
+\node[raiz] (r) at (8.075,1.6) {TCC -- Fábrica de Software};
+\foreach \i/\t in {1/{1. Iniciação\\e Autorização},2/{2. Planejamento\\e Pesquisa},3/{3. Capacitação\\Técnica},4/{4. Integração\\Externa e Mock},5/{5. Desenvolvimento\\do Sistema},6/{6. Documentação\\e Fechamento}}{
+  \node[fase] (f\i) at ({(\i-1)*2.75+1.2},0) {\t};
+  \draw[azul] (r.south) -- ++(0,-0.35) -| (f\i.north);
+}
+\node[item,below=2pt of f1,anchor=north] {1.1 Repositório GitHub\\1.2 Reunião com a chefia};
+\node[item,below=2pt of f2,anchor=north] {2.1 Pesquisa e requisitos (VIM, ISO)\\2.2 Plano de Pesquisa\\2.3 \emph{Marco}: entrega do Plano};
+\node[item,below=2pt of f3,anchor=north] {3.1 Estudo de TDD e Spec Kit\\3.2 \emph{Marco}: modelo da monografia\\3.3 Reuniões semanais};
+\node[item,below=2pt of f4,anchor=north] {4.1 Integração com a prestadora\\4.2 Decisão pelo \emph{mock}\\4.3 Desenvolvimento do \emph{mock}\\4.4 \emph{Marco}: 1ª versão\\4.5 Testes do \emph{mock}};
+\node[item,below=2pt of f5,anchor=north] {5.1 Microsserviços (EDA)\\5.2 Batimento com TDD/Spec Kit\\5.3 Docker\\5.4 \emph{Frontend} React};
+\node[item,below=2pt of f6,anchor=north] {6.1 Monografia (LaTeX)\\6.2 Revisão final\\6.3 \emph{Marco}: entrega final\\6.4 \emph{Marco}: banca};
+\end{tikzpicture}
+\captionof{figure}{EAP do projeto (seis fases).}
+\label{fig:eap}
+\end{center}
+
+% ========================================================================
+\section{Cronograma e marcos}
+
+O cronograma foi montado no ProjectLibre com calendário de segunda a sexta, 8~h/dia. As tarefas são ligadas por dependências término--início, e algumas têm restrição ``não iniciar antes de'' (datas externas, como o recebimento do modelo da monografia). A Figura~\ref{fig:gantt} compara a linha de base (cinza) com o realizado (azul).
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{gantt.pdf}
+\caption{Gantt de acompanhamento: linha de base $\times$ realizado na data de status 03/12/2026. ``d.u.'' = dias úteis de atraso no término.}
+\label{fig:gantt}
+\end{figure}
+\end{landscape}
+
+\begin{table}[ht]
+\centering\small
+\caption{Marcos do projeto.}
+\begin{tabular}{P{6.6cm}C{2.2cm}C{2.2cm}P{3.2cm}}
+\toprule
+\textbf{Marco} & \textbf{Planejado} & \textbf{Realizado} & \textbf{Situação} \\
+\midrule
+Criação do repositório (início do projeto) & 29/07 & 29/07 & Concluído \\
+2.3 Entrega do Plano de Pesquisa & 04/09 & 04/09 & Concluído no prazo \\
+3.2 Recebimento do modelo da monografia & 07/10 & 07/10 & Concluído \\
+4.4 1ª versão do simulador \emph{mock} & 27/10 & 27/10 & Concluído no prazo \\
+6.3 Entrega final (documento e sistema) & 03/12 & 03/12 & Concluído no prazo \\
+6.4 Apresentação à banca & 09/12 & --- & Agendado \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ========================================================================
+\section{Recursos e responsabilidades}
+
+A divisão de trabalho seguiu o perfil de cada integrante:
+
+\begin{itemize}
+\item \textbf{José Carlos} --- criou o repositório (29/07) e fez toda a configuração do SDD: Spec Kit, constituição do projeto, especificações e o ciclo TDD do batimento.
+\item \textbf{Lucas Alves} --- levantamento de requisitos do sistema de calibração (fluxo funcional, normas VIM/ISO), contato com a prestadora e documentação.
+\item \textbf{Daniel Douglas} --- desenvolvimento do \emph{backend}, do \emph{frontend} e do simulador \emph{mock}.
+\item \textbf{Pedro Henrique} --- documentação e monografia, junto com Lucas e José.
+\item \textbf{Profª Ramyres Aquino} --- orientação semanal e revisão final.
+\end{itemize}
+
+\begin{table}[ht]
+\centering\small
+\caption{Matriz de responsabilidades por fase (R = responsável, A = apoio, O = orientação).}
+\begin{tabular}{P{6.2cm}C{1.5cm}C{1.5cm}C{1.5cm}C{1.5cm}C{1.8cm}}
+\toprule
+\textbf{Fase} & \textbf{José} & \textbf{Lucas} & \textbf{Daniel} & \textbf{Pedro} & \textbf{Orient.} \\
+\midrule
+1. Iniciação e Autorização & R & A & A & A & \\
+2. Planejamento e Pesquisa & A & R & & A & O \\
+3. Capacitação Técnica (SDD/Spec Kit) & R & & A & & O \\
+4. Integração Externa e \emph{Mock} & & A & R & & \\
+5. Desenvolvimento do Sistema & A & & R & & \\
+6. Documentação e Fechamento & R & R & A & R & O \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A Tabela~\ref{tab:carga} mostra o esforço estimado por pessoa, calculado pelo ProjectLibre como \emph{dias úteis da tarefa $\times$ 8~h $\times$ dedicação}. Os percentuais de dedicação (25\%, 50\%, 100\%) são estimativas da equipe, não horas apontadas.
+
+\begin{table}[ht]
+\centering\small
+\caption{Esforço estimado por pessoa (horas): linha de base $\times$ realizado.}
+\label{tab:carga}
+\begin{tabular}{P{4cm}C{2.6cm}C{2.6cm}C{2.6cm}}
+\toprule
+\textbf{Recurso} & \textbf{Planejado} & \textbf{Realizado} & \textbf{Variação} \\
+\midrule
+\inputtab{tab_carga.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+O aumento do esforço vem principalmente da \textbf{monografia}: ela começou em 03/08, dois meses antes do previsto (08/10), porque a escrita passou a acompanhar o desenvolvimento. Isso aparece na carga de José, Lucas e Pedro. No caso de José, soma-se a extensão do batimento com TDD/Spec Kit.
+
+% ========================================================================
+\section{Linha de base $\times$ realizado}
+
+A linha de base foi salva com o plano aprovado. Na data de status (03/12), todas as tarefas estavam concluídas; só a apresentação à banca (09/12) está em aberto. A coluna ``Var.'' é a variação no término, em dias úteis (positivo = atraso); ``--'' indica marco (duração zero).
+
+{\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{P{4.4cm}C{1.95cm}C{0.75cm}C{1.95cm}C{0.75cm}C{0.75cm}C{0.95cm}P{2.6cm}}
+\caption{Cronograma completo: linha de base, realizado, variação e responsáveis.}\label{tab:cronograma}\\
+\toprule
+\textbf{Tarefa} & \textbf{Base} & \textbf{d.u.} & \textbf{Real} & \textbf{d.u.} & \textbf{Var.} & \textbf{\%} & \textbf{Recursos} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tarefa} & \textbf{Base} & \textbf{d.u.} & \textbf{Real} & \textbf{d.u.} & \textbf{Var.} & \textbf{\%} & \textbf{Recursos} \\
+\midrule
+\endhead
+\inputtab{tab_cronograma.tex}
+\bottomrule
+\end{longtable}
+}
+
+% ========================================================================
+\section{Análise das variações}
+
+\begin{longtable}{P{4.2cm}C{1.3cm}P{9.6cm}}
+\toprule
+\textbf{Tarefa} & \textbf{Var.} & \textbf{Causa e resposta} \\
+\midrule
+5.1 Microsserviços & +6 d.u. & Em 29/11 a equipe adotou formalmente o Spec Kit (ADR-001) e reorganizou o \emph{backend} em sete \emph{specs}, executadas em 29--30/11. A última (\emph{spec} 007, \emph{gateway} e notificações) foi concluída em 30/11. \\
+5.2 Batimento com TDD & +3 d.u. & O ciclo TDD das \emph{specs} 001--007 foi feito em 29--30/11, junto com a conclusão dos microsserviços. \\
+5.4 \emph{Frontend} & +2 d.u. & As \emph{specs} 001--005 do \emph{frontend} foram integradas por \emph{pull request} em 01/12. \\
+6.1 Monografia & +6 d.u. & Começou antes (03/08) e terminou depois (03/12): a escrita acompanhou o desenvolvimento e incorporou os resultados das últimas \emph{specs}. \\
+6.2 Revisão final & 0 & Planejada para 26/11--03/12; foi \textbf{comprimida} para 02--03/12 (revisão da orientadora em 02/12 e ajustes em 03/12). \\
+\bottomrule
+\end{longtable}
+
+\caixa{Resultado}{Apesar dos atrasos em tarefas de desenvolvimento e documentação, \textbf{o projeto terminou na data da linha de base (03/12)}. A folga veio da compressão da revisão final (6.2), que estava no caminho crítico.}
+
+\textbf{Caminho crítico.} No plano, o caminho crítico era \emph{6.1 Monografia $\rightarrow$ 6.2 Revisão final $\rightarrow$ 6.3 Entrega final}. Qualquer atraso na monografia empurrava a entrega; por isso a equipe trabalhou em paralelo na escrita durante todo o desenvolvimento.
+
+% ========================================================================
+\section{Riscos, problemas e mudanças}
+\label{sec:riscos}
+
+\begin{longtable}{P{3.6cm}C{1.3cm}C{1.6cm}P{5.3cm}P{2.6cm}}
+\toprule
+\textbf{Risco / problema} & \textbf{Prob.} & \textbf{Impacto} & \textbf{Resposta} & \textbf{Situação} \\
+\midrule
+\endhead
+API da certificadora indisponível para integração & Alta & Alto & Mitigar: tentativa de integração (4.1), reunião de decisão (4.2) e construção de um simulador \emph{mock} (4.3--4.5) & Ocorreu; resolvido com o \emph{mock} \\
+Atraso no desenvolvimento por adoção do SDD & Média & Alto & Aceitar e compensar: concentrar a implementação no fim de novembro e comprimir a revisão final & Ocorreu; entrega mantida \\
+Monografia não acompanhar o código & Média & Alto & Mitigar: iniciar a escrita em agosto, em paralelo ao desenvolvimento & Controlado \\
+Dependência de um único desenvolvedor no \emph{frontend} & Média & Médio & Aceitar: \emph{frontend} com escopo das \emph{specs} 001--005 & Entregue em 01/12 \\
+Prazo da banca (09/12) & Baixa & Alto & Ensaios da apresentação e divisão dos temas entre os integrantes & Em andamento \\
+\bottomrule
+\end{longtable}
+
+\textbf{Mudança de escopo registrada.} A integração direta com a certificadora foi substituída por um simulador \emph{mock} (fase 4). A mudança foi decidida em reunião técnica (15--16/10) e incorporada ao plano antes da linha de base.
+
+% ========================================================================
+\section{Comunicação e acompanhamento}
+
+\begin{itemize}
+\item \textbf{Reuniões semanais com a orientadora} (tarefa 3.3, de 03/08 a 03/12).
+\item \textbf{GitHub}: repositórios por componente; cada entrega técnica entrou por \emph{pull request}, o que deixa o histórico de quem fez o quê e quando.
+\item \textbf{GitHub Projects}: quadro ``Projeto para o TCC'' com as tarefas (\emph{issues}), responsáveis e \emph{status} (Figura~\ref{fig:github}).
+\item \textbf{ProjectLibre}: cronograma, linha de base e medição de variações (este relatório).
+\item \textbf{Diário de bordo do SDD}: registro diário das decisões e métricas do desenvolvimento.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{github_projects.png}
+\caption{Quadro ``Projeto para o TCC'' no GitHub Projects (visão em tabela das tarefas iniciais, com responsáveis e \emph{status}).}
+\label{fig:github}
+\end{figure}
+
+\subsection*{Papel de cada ferramenta}
+
+\begin{tabular}{P{5.0cm}P{5.0cm}P{5.0cm}}
+\toprule
+\textbf{Recurso} & \textbf{ProjectLibre} & \textbf{GitHub Projects} \\
+\midrule
+EAP e dependências & Sim (recalcula datas) & Parcial (\emph{sub-issues}) \\
+Linha de base $\times$ realizado & Sim & Não \\
+Caminho crítico e carga por pessoa & Sim & Não \\
+Quadro Kanban / \emph{status} diário & Não & Sim \\
+Ligação com o código (PRs, \emph{commits}) & Não & Sim \\
+\bottomrule
+\end{tabular}
+
+Usamos as duas de forma complementar: o \textbf{ProjectLibre} para planejar e medir o cronograma, e o \textbf{GitHub} para acompanhar a execução junto ao código.
+
+% ========================================================================
+\section{Lições aprendidas}
+
+\begin{enumerate}
+\item \textbf{Salvar a linha de base cedo} permitiu mostrar com números onde houve atraso e por que a entrega foi mantida.
+\item \textbf{Riscos externos precisam de plano B}: o \emph{mock} da certificadora evitou que a indisponibilidade da API travasse o projeto.
+\item \textbf{Mudança de método tem custo de transição}: adotar o SDD gerou atraso inicial nas tarefas de desenvolvimento, compensado depois pela clareza das especificações.
+\item \textbf{Escrever a monografia em paralelo} reduziu o risco no caminho crítico (6.1 $\rightarrow$ 6.2 $\rightarrow$ 6.3).
+\item \textbf{Manter o quadro do GitHub atualizado} ao longo de todo o projeto, e não só no início, daria uma visão diária mais fiel do andamento.
+\end{enumerate}
+
+% ========================================================================
+\section{Encerramento e próximos passos}
+
+Na data de status (03/12/2026), o projeto está com todas as entregas concluídas, na data planejada. Próximos passos:
+
+\begin{itemize}
+\item \textbf{09/12/2026} --- apresentação à banca (marco 6.4).
+\item Incorporar as observações da banca à monografia.
+\item \textbf{2027/1} --- esta versão é uma prévia; o TCC oficial continua no primeiro semestre de 2027, partindo deste plano e desta linha de base.
+\end{itemize}
+
+\appendix
+\section{Arquivos do ProjectLibre}
+
+Pasta \texttt{docs/gestao-projeto-projectlibre/}:
+\begin{itemize}
+\item \texttt{TCC\_acompanhamento.xml} --- plano, linha de base e realizado. Abrir em \emph{Arquivo $\rightarrow$ Abrir} e salvar em \emph{Arquivo $\rightarrow$ Salvar como} (.pod). Não usar Ctrl+S com o XML aberto.
+\item \texttt{TCC\_planejado.xml} --- só o plano com linha de base.
+\item \texttt{gerar\_cronograma.py} --- gera os dois arquivos; \texttt{relatorio/} --- este relatório (Gantt e tabelas são gerados a partir dos mesmos dados).
+\end{itemize}
+
+\end{document}
