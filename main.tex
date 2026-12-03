@@ -88,7 +88,9 @@
 \newlistentry{quadro}{loq}{0}
 \setfloatadjustment{quadro}{\centering}
 \counterwithout{quadro}{chapter}
-\renewcommand{\cftquadroname}{\quadroname\space}
+\renewcommand{\cftfigurename}{FIGURA\space}
+\renewcommand{\cftquadroname}{QUADRO\space}
+\renewcommand{\cfttablename}{TABELA\space}
 \renewcommand*{\cftquadroaftersnum}{\hfill--\hfill}
 
 % Numeração contínua de figuras e tabelas (padrão ABNT usual em monografias)
@@ -100,22 +102,71 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 % --- Metadados do Trabalho (Plano de TCC Assinado — SENAI Fatesg, 2026) ---
-\titulo{Desenvolvimento de Aplicação para Gestão de Certificados de Calibração: Avaliação do Uso de Specification-Driven Development (SDD) em Soluções Industriais}
+\titulo{DESENVOLVIMENTO DE APLICAÇÃO PARA GESTÃO DE CERTIFICADOS DE CALIBRAÇÃO: AVALIAÇÃO DO USO DE SPECIFICATION-DRIVEN DEVELOPMENT (SDD) EM SOLUÇÕES INDUSTRIAIS}
 \autor{%
-	Daniel Douglas Melo Gomes Neto\\
-	José Carlos Vaz Felipe\\
-	Lucas Alves Dos Reis\\
-	Pedro Henrique Pereira Medeiros Spíndola%
+	DANIEL DOUGLAS MELO GOMES NETO\\
+	JOSÉ CARLOS VAZ FELIPE\\
+	LUCAS ALVES DOS REIS\\
+	PEDRO HENRIQUE PEREIRA MEDEIROS SPÍNDOLA%
 }
-\local{Goiânia}
+\local{Goiânia-GO}
 \data{2026}
 \orientador{Prof. Ramyres Aquino}
 \instituicao{%
-	Faculdade SENAI Fatesg\\
-	Curso de Bacharelado em Engenharia de Software%
+	FACULDADE SENAI FATESG\\
+	CURSO SUPERIOR DE BACHARELADO EM ENGENHARIA DE SOFTWARE%
 }
 \tipotrabalho{Monografia (Trabalho de Conclusão de Curso)}
 \preambulo{Trabalho de Conclusão de Curso apresentado à Faculdade SENAI Fatesg como requisito parcial para obtenção do título de Bacharel em Engenharia de Software.}
+
+% --- Tamanho Padrão de Títulos Principais (18pt) e Customização das Páginas 1 e 2 ---
+\renewcommand{\ABNTEXchapterfontsize}{\fontsize{18pt}{21.6pt}\selectfont}
+
+\renewcommand{\imprimircapa}{%
+	\begin{capa}%
+		\centering
+		\vspace*{-1.8cm}
+		{\ABNTEXchapterfont\normalsize\imprimirinstituicao\par}
+		\vspace*{1.8cm}
+		{\ABNTEXchapterfont\normalsize\imprimirautor\par}
+		\vfill
+		{\ABNTEXchapterfont\ABNTEXchapterfontsize\imprimirtitulo\par}
+		\vfill
+		{\normalsize\imprimirlocal\par}
+		{\normalsize\imprimirdata\par}
+		\vspace*{1cm}
+	\end{capa}%
+}
+
+\makeatletter
+\renewcommand{\folhaderostocontent}{%
+	\begin{center}
+		{\ABNTEXchapterfont\normalsize\imprimirautor}
+		\vspace*{\fill}\vspace*{\fill}
+		\begin{center}
+			\ABNTEXchapterfont\ABNTEXchapterfontsize\imprimirtitulo\par
+		\end{center}
+		\vspace*{\fill}
+		\abntex@ifnotempty{\imprimirpreambulo}{%
+			\hspace{.45\textwidth}
+			\begin{minipage}{.5\textwidth}
+				\SingleSpacing
+				\imprimirpreambulo
+			\end{minipage}%
+			\vspace*{\fill}
+		}%
+		{\large\imprimirorientadorRotulo~\imprimirorientador\par}
+		\abntex@ifnotempty{\imprimircoorientador}{%
+			{\large\imprimircoorientadorRotulo~\imprimircoorientador}%
+		}%
+		\vspace*{\fill}
+		{\normalsize\imprimirlocal}
+		\par
+		{\normalsize\imprimirdata}
+		\vspace*{1cm}
+	\end{center}%
+}
+\makeatother
 
 % --- Aparência dos Links PDF (hyperref já carregado pelo abntex2) ---
 \makeatletter
