@@ -1,0 +1,42 @@
+% Figura 5: Arquitetura do Frontend (SPA React) e integração com o api-gateway
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.5cm and 0.4cm,
+    user/.style={rectangle, rounded corners=4pt, draw=black!75, thick, fill=gray!12,
+                 text width=3.4cm, align=center, minimum height=0.9cm, font=\sffamily\scriptsize\bfseries},
+    shell/.style={rectangle, rounded corners=4pt, draw=blue!75!black, very thick, fill=blue!8,
+                  text width=13.5cm, align=center, minimum height=0.8cm, font=\sffamily\footnotesize\bfseries},
+    mod/.style={rectangle, rounded corners=4pt, draw=teal!70!black, thick, fill=teal!10,
+                text width=2.35cm, align=center, minimum height=1.2cm, font=\sffamily\scriptsize\bfseries},
+    shared/.style={rectangle, rounded corners=4pt, draw=purple!75!black, thick, fill=purple!8,
+                   text width=13.5cm, align=center, minimum height=0.9cm, font=\sffamily\scriptsize},
+    gw/.style={rectangle, rounded corners=4pt, draw=blue!75!black, very thick, fill=blue!14,
+               text width=13.5cm, align=center, minimum height=0.8cm, font=\sffamily\footnotesize\bfseries},
+    infra/.style={rectangle, rounded corners=3pt, draw=black!60, dashed, fill=gray!8,
+                  text width=13.5cm, align=center, minimum height=0.6cm, font=\sffamily\scriptsize},
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
+]
+    \node[user] (u) {Navegador\\{\normalfont\tiny Administrador / Instrumentador}};
+    \node[shell, below=0.5cm of u] (sh)
+        {\texttt{AppShell} + React Router (rotas protegidas por perfil e filial)\\{\normalfont\scriptsize \texttt{ProtectedRoute} $\cdot$ \texttt{RoleGuard} $\cdot$ \texttt{ErrorBoundary} $\cdot$ TanStack Query (cache e estados de carregamento)}};
+
+    \node[mod, below=0.7cm of sh, xshift=-5.5cm] (m1) {\texttt{iam}\\{\normalfont\tiny Login, perfil,\\instrumentadores}\\{\normalfont\tiny Spec 001}};
+    \node[mod, right=0.38cm of m1] (m2) {\texttt{cadastros}\\{\normalfont\tiny Filiais, instrumentos,\\importação, parâmetros}\\{\normalfont\tiny Spec 002}};
+    \node[mod, right=0.38cm of m2] (m3) {\texttt{agendamentos}\\{\normalfont\tiny Painel, agendamentos,\\certificados (PDF)}\\{\normalfont\tiny Spec 003}};
+    \node[mod, right=0.38cm of m3] (m4) {\texttt{integracoes}\\{\normalfont\tiny Status Metrika/ERP,\\logs de auditoria}\\{\normalfont\tiny Spec 004}};
+    \node[mod, right=0.38cm of m4] (m5) {\texttt{notificacoes}\\{\normalfont\tiny Histórico, reenvio,\\canais externos}\\{\normalfont\tiny Spec 004}};
+
+    \node[shared, below=0.7cm of m3] (http)
+        {\textbf{\texttt{src/shared/http/httpClient.ts}} -- cliente HTTP único\\JWT em \texttt{sessionStorage} $\cdot$ renovação \textit{single-flight} do \textit{token} $\cdot$ \texttt{X-Correlation-Id} $\cdot$ erros RFC~9457 $\cdot$ \texttt{FormData} $\cdot$ download de PDF por \texttt{Blob}};
+
+    \node[gw, below=0.55cm of http] (gw)
+        {\texttt{api-gateway} (:8080) -- \texttt{fabrica-backend}\\{\normalfont\scriptsize \texttt{/api/v1/...} $\rightarrow$ \texttt{iam} $\cdot$ \texttt{equipment} $\cdot$ \texttt{scheduling} $\cdot$ \texttt{integration} $\cdot$ \texttt{notification}}};
+
+    \node[infra, below=0.45cm of gw] (inf)
+        {Validação: React 19 + TypeScript \texttt{strict} + Zod (contratos) $\cdot$ Testes: Vitest + Testing Library + MSW v2 $\cdot$ Entrega: Docker \textit{non-root} (Nginx) + GitHub Actions};
+
+    \draw[arrow] (u) -- (sh);
+    \foreach \m in {m1,m2,m3,m4,m5} {\draw[arrow] (sh.south -| \m.north) -- (\m.north); \draw[arrow] (\m.south) -- (\m.south |- http.north);}
+    \draw[arrow] (http) -- node[right, font=\sffamily\tiny] {HTTPS / JSON} (gw);
+\end{tikzpicture}%
+}

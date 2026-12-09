@@ -1,0 +1,49 @@
+== 1. Estatística descritiva por especificação
+  backend fr                   n=7 soma=112 média=16.00 dp=1.73 CV=10.8% mín=13 máx=18 mediana=16.0
+  backend edge                 n=7 soma=41 média=5.86 dp=0.38 CV=6.5% mín=5 máx=6 mediana=6.0
+  backend tasks                n=7 soma=186 média=26.57 dp=4.16 CV=15.6% mín=22 máx=34 mediana=26.0
+  backend ambig                n=7 soma=41 média=5.86 dp=2.67 CV=45.6% mín=3 máx=10 mediana=6.0
+  backend tests                n=7 soma=72 média=10.29 dp=4.31 CV=41.9% mín=5 máx=16 mediana=8.0
+  frontend fr                  n=5 soma=56 média=11.20 dp=5.40 CV=48.2% mín=6 máx=20 mediana=10.0
+  frontend tasks               n=5 soma=95 média=19.00 dp=10.49 CV=55.2% mín=7 máx=35 mediana=19.0
+  frontend tests               n=5 soma=51 média=10.20 dp=9.31 CV=91.3% mín=3 máx=26 mediana=6.0
+  frontend tok_impl            n=5 soma=1620076 média=324015.20 dp=236599.52 CV=73.0% mín=55880 máx=640692 mediana=303693.0
+
+== 2. Correlação de Spearman (monotonicidade)
+  FRs x tarefas (back+front)                    rho=+0.931 p=0.0000 n=12
+  FRs x tarefas (backend)                       rho=+0.636 p=0.1245 n=7
+  FRs x tarefas (frontend)                      rho=+1.000 p=0.0000 n=5
+  ambiguidades x tarefas (backend)              rho=+0.126 p=0.7876 n=7
+  tarefas x testes novos (back+front)           rho=+0.660 p=0.0196 n=12
+  tarefas x tokens implement (frontend)         rho=+0.500 p=0.3910 n=5
+  artefatos x tokens implement (frontend)       rho=+0.500 p=0.3910 n=5
+  ordem da spec x tarefas (frontend)            rho=-1.000 p=0.0000 n=5
+
+== 3. Mann-Whitney U (backend x frontend)
+  fr       U=28.0 p=0.1013 medianas 16.0 x 10.0
+  tasks    U=28.0 p=0.1061 medianas 26.0 x 19.0
+  tests    U=22.5 p=0.4633 medianas 8.0 x 6.0
+
+== 4. Razões de rastreabilidade
+  tarefas/FR  backend=1.66  frontend=1.70
+  testes/FR   backend=0.64  frontend=0.91
+
+== 5. Zero retrabalho em 12 specs — limite superior (Clopper-Pearson)
+  0/12: IC95% bilateral [0; 0.265]  |  limite unilateral 95% = 0.221  |  regra do três = 0.250
+
+== 6. Tokens
+  frontend real : entrada=1,995,587 saída=380,690 cache=33,381,871 total(e+s)=2,376,277
+  fator back/front = 1.680 (faixa 1.56-1.79); saída/char front = 0.360
+  backend estim.: entrada=3,353,052 saída=639,648 cache=56,089,328 total(e+s)=3,992,699
+  projeto       : entrada=5,348,639 saída=1,020,338 cache=89,471,199
+
+== 7. Custo estimado (US$) — cache a 10% da entrada | sem cache
+  modelo                        front     back    total  tot s/cache  US$/FR US$/teste
+  Gemini 3.1 Pro (Preview)      15.24    25.60    40.84       201.88   0.243     0.317
+  Gemini 3.8 Flash               5.43     9.12    14.55        74.94   0.087     0.113
+  Claude Opus 5.5               28.95    48.64    77.59       399.69   0.462     0.601
+  Claude Sonnet 5.5             14.47    24.32    38.79       199.84   0.231     0.301
+  Claude Haiku 5.5               0.72     1.22     1.94         9.99   0.012     0.015
+  GPT-5.5                       38.09    64.00   102.09       504.71   0.608     0.791
+  GPT-5.4                       19.04    32.00    51.04       252.35   0.304     0.396
+  (FRs=168, testes=129)

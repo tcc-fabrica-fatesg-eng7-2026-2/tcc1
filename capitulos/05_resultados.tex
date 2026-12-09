@@ -1,15 +1,273 @@
+% ========================================================================
+% CAPÍTULO 5 — RESULTADOS
+% ========================================================================
 \chapter{Resultados}
+\label{cap:resultados}
 
-Este capítulo apresenta a análise e a discussão dos resultados obtidos a partir do desenvolvimento e da execução da solução computacional proposta, avaliando o comportamento da arquitetura sob carga e a eficácia das regras de negócio metrológicas implementadas.
+Este capítulo reúne os resultados das duas camadas da plataforma. Primeiro, demonstra o que foi entregue; em seguida, apresenta os indicadores do SDD por especificação, os testes estatísticos aplicados a esses indicadores, o consumo de \textit{tokens} com a estimativa de custo em diferentes modelos de linguagem e, por fim, a interpretação geral dos resultados e as ameaças à sua validade. Os cálculos podem ser reproduzidos pelo \textit{script} \texttt{Documentos auxiliares/06-analise-resultados/analise.py}, cuja saída completa está em \texttt{resultados.txt}.
 
-\section{Desempenho e Escalabilidade da Arquitetura}
+% ------------------------------------------------------------------------
+\section{Demonstração da Solução Entregue}
+\label{sec:demonstracao}
 
-\textcolor{red}{(Apresentar aqui os resultados dos testes de estresse e desempenho dos microsserviços conteinerizados sob arquitetura orientada a eventos. Incluir gráficos e dados estatísticos que comprovem a capacidade de processamento assíncrono em lotes volumosos de certificados, taxas de transferência de mensagens no barramento, tempos médios de resposta e a eficiência da replicação de contêineres sem degradação da base transacional.)}
+Ao final do projeto, o fluxo de calibração descrito no Capítulo~\ref{cap:introducao} pode ser executado inteiramente pela plataforma: o administrador importa a planilha \texttt{AN-NR-MAN-1001}; o painel apresenta os instrumentos próximos do vencimento; a rotina de monitoramento abre os agendamentos, que são enviados à terceirizada pelo \texttt{integration-service}; o certificado emitido é coletado por \textit{polling}, fica disponível para \textit{download} autenticado e recebe a validação metrológica do instrumentador; e cada etapa gera notificações por e-mail ou \textit{webhook}. A Tabela~\ref{tab:resultado-consolidado} resume o tamanho das entregas.
 
-\section{Eficácia do Batimento Automatizado e Alertas}
+\begin{table}[!htb]
+\centering
+\caption{Resultado consolidado das duas camadas da plataforma}
+\label{tab:resultado-consolidado}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Indicador} & \textbf{\textit{Backend}} & \textbf{\textit{Frontend}} & \textbf{Total} \\
+\midrule
+Especificações SDD executadas & 7 & 5 & 12 \\
+Requisitos funcionais (FRs) & 112 & 56 & 168 \\
+Tarefas planejadas e executadas & 186 & 95 & 281 \\
+Testes automatizados aprovados & 72 / 72 & 57 / 57 & 129 / 129 \\
+Registros de decisão arquitetural (ADRs) & 7 & 3 & 10 \\
+Linhas de código de produção & 15.114 (Java) & 10.851 (TypeScript) & 25.965 \\
+Linhas de código de teste & 5.591 & 3.969 & 9.560 \\
+Retrabalhos de requisito após o início do código & 0 & 0 & 0 \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base nas Tabelas~\ref{tab:volumetria-testes} e~\ref{tab:validacao-frontend} e na contagem de linhas dos repositórios (2026).}
+\end{table}
 
-\textcolor{red}{(Demonstrar aqui as métricas e os resultados obtidos no algoritmo de batimento entre a base interna e os relatórios/certificados enviados pelo Mock da Suporty Calibrações. Exibir a taxa de acerto na identificação de discrepâncias nas datas de calibração, vencimento e numeração dos laudos, demonstrando a eliminação de erros humanos em comparação ao processo manual anterior.)}
+% ------------------------------------------------------------------------
+\section{Indicadores do SDD por Especificação}
+\label{sec:avaliacao-sdd}
 
-\section{Impacto Operacional no Acompanhamento do Farol}
+A Tabela~\ref{tab:metricas-sdd} consolida os indicadores registrados em cada uma das sete especificações do \textit{backend}, conforme \texttt{04-metricas-consumo-e-qualidade.md}. Os indicadores do \textit{frontend} estão na Tabela~\ref{tab:validacao-frontend}.
 
-\textcolor{red}{(Discutir aqui a validação do mecanismo em tempo real da projeção de instrumentos vincendos (Farol) e da guarda centralizada de evidências para instrumentos extraviados ou descartados, analisando a redução do esforço operacional dos instrumentistas e a melhoria na conformidade para auditorias de qualidade.)}
+\begin{table}[!htb]
+\centering
+\caption{Indicadores por especificação do ciclo SDD no \textit{backend} (\texttt{Specs 001}--\texttt{007})}
+\label{tab:metricas-sdd}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}Yrrrrrr@{}}
+\toprule
+\textbf{Especificação / Etapa} & \textbf{FRs} & \textbf{Borda} & \textbf{Tarefas} & \textbf{Ambig.} & \textbf{Retrab.} & \textbf{Testes} \\
+\midrule
+Setup + \texttt{Constitution v1.0.0} & -- & -- & -- & 5 & 0 & -- \\
+\texttt{001-iam-instrumentadores} & 18 & 5 & 34 & 7 & 0 & 13 / 13 \\
+\texttt{002-cadastros-equipamentos} & 16 & 6 & 29 & 6 & 0 & 21 / 21 \\
+\texttt{003-agendamento-certificados} & 16 & 6 & 26 & 4 & 0 & 26 / 26 \\
+\texttt{004-integracao-terceirizada} & 13 & 6 & 24 & 3 & 0 & 33 / 33 \\
+\texttt{005-observabilidade-otel-grafana} & 15 & 6 & 23 & 3 & 0 & 41 / 41 \\
+\texttt{006-hardening-arquitetural-producao} & 16 & 6 & 22 & 10 & 0 & 56 / 56 \\
+\texttt{007-gateway-notificacoes-fechamento} & 18 & 6 & 28 & 8 & 0 & 72 / 72 \\
+\midrule
+Total (7 especificações) & 112 & 41 & 186 & 46 & 0 & 72 / 72 \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \texttt{tcc1/Documentos auxiliares/04-metricas-consumo-e-qualidade.md} (2026). Testes acumulados ao final de cada especificação.}
+\end{table}
+
+No \textit{backend}, 46 ambiguidades, riscos técnicos e achados arquiteturais foram detectados e resolvidos antes da codificação, durante as fases de governança, especificação, pesquisa, modelagem de contratos e análise cruzada. Não houve retrabalho arquitetural após o início do código, em um repositório que passou de dois serviços parciais para sete módulos. No \textit{frontend}, o mesmo comportamento se repetiu: oito ambiguidades resolvidas na governança e na \texttt{Spec 001}, dois conflitos de contrato encontrados ao confrontar a especificação com o código do \textit{backend} (Seção~\ref{sec:validacao-frontend}) e nenhum retrabalho de requisito.
+
+O Quadro~\ref{quad:comparativo-antes-depois} contrasta o estado anterior à metodologia com o resultado após as especificações, nas duas camadas.
+
+\begin{quadro}[!htb]
+\centering
+\caption{Comparativo entre as linhas de base sem SDD e o desenvolvimento guiado por SDD}
+\label{quad:comparativo-antes-depois}
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{3.0cm}|Y|Y|}
+\hline
+\textbf{Dimensão} & \textbf{Antes do SDD} & \textbf{Com SDD (\textit{Spec Kit})} \\
+\hline
+Governança técnica & Implícita. No \textit{backend}, versões divergentes de Spring Boot entre a raiz (\texttt{4.1.0}) e os módulos (\texttt{3.2.0}); erros em texto puro. & Explícita nas \textit{Constitutions}; versões unificadas; erros padronizados em RFC~9457 nas duas camadas. \\
+\hline
+Contratos & Ausentes. O protótipo de interface usava JavaScript sem tipos; o \textit{backend} não tinha OpenAPI nem esquemas de eventos. & OpenAPI~3.1 e JSON Schema no \textit{backend}; tipos TypeScript e validação Zod derivados desses contratos no \textit{frontend}. \\
+\hline
+Aderência ao domínio & Campos da planilha omitidos, suposição incorreta de \textit{webhook} no \textit{Metrika} e interface voltada ao sistema da terceirizada. & Aderente aos 1.223 instrumentos da \texttt{AN-NR-MAN-1001}, ao contrato real do \textit{Metrika} e aos cinco serviços da fábrica. \\
+\hline
+Testes & Testes pontuais no \textit{backend} e nenhum no protótipo de interface. & 129 testes automatizados, escritos antes do código (TDD) e ligados aos critérios de aceitação. \\
+\hline
+Previsibilidade & \texttt{scheduling-service} interrompido em estado incompleto. & 281 tarefas executadas na ordem planejada e 54 ambiguidades resolvidas antes do código. \\
+\hline
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base nos arquivos \texttt{05-comparativo-antes-vs-sdd.md} dos dois repositórios (2026).}
+\end{quadro}
+
+\subsection{Defeitos Capturados pelo Ciclo TDD}
+
+A ausência de retrabalho arquitetural não significa ausência de defeitos de implementação. Nas \texttt{Specs 006} e \texttt{007} do \textit{backend}, três defeitos foram detectados pelos testes antes de qualquer \textit{commit}:
+\begin{enumerate}[label=\alph*)]
+    \item guarda temporal de \textit{snapshots} (\texttt{Spec 006}): a inicialização \texttt{updatedAt = Instant.now()} no construtor fazia a checagem de obsolescência descartar eventos inéditos com carimbo alguns milissegundos anterior; o teste \texttt{SchedulingKafkaSagaIntegrationTest} expôs a falha, corrigida restringindo a guarda a registros já persistidos;
+    \item sombreamento de configuração no \texttt{api-gateway} (\texttt{Spec 007}): um \texttt{application.yml} em \texttt{src/test/resources/} ocultava as rotas reais nos testes; sua substituição por \texttt{@TestPropertySource} restabeleceu o teste das rotas de produção;
+    \item falhas de rede no Reactor Netty (\texttt{Spec 007}): o teste de indisponibilidade mostrou que erros de DNS e conexão chegam como subclasses de \texttt{java.io.IOException}, o que levou ao ajuste do \texttt{GatewayErrorWebExceptionHandler} para responder \texttt{HTTP 503} em \texttt{application/problem+json}.
+\end{enumerate}
+No \textit{frontend}, os testes da \texttt{Spec 001} capturaram outros dois defeitos, descritos na Seção~\ref{sec:validacao-frontend}. Em todos os casos, os defeitos eram locais e foram corrigidos sem alterar especificações ou contratos.
+
+% ------------------------------------------------------------------------
+\section{Análise Estatística dos Indicadores}
+\label{sec:estatistica}
+
+Como cada camada tem poucas especificações (sete no \textit{backend} e cinco no \textit{frontend}), foram usados métodos adequados a amostras pequenas e que não pressupõem distribuição normal: estatística descritiva com coeficiente de variação (CV), correlação de postos de Spearman, teste de Mann-Whitney para comparar as duas camadas e intervalo de confiança exato de Clopper-Pearson para a taxa de retrabalho. O nível de significância adotado foi de 5\%.
+
+\subsection{Estatística Descritiva}
+
+A Tabela~\ref{tab:descritiva} apresenta as medidas por especificação.
+
+\begin{table}[!htb]
+\centering
+\caption{Estatística descritiva dos indicadores por especificação}
+\label{tab:descritiva}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrrrr@{}}
+\toprule
+\textbf{Indicador} & \textbf{\textit{n}} & \textbf{Média} & \textbf{Desvio-padrão} & \textbf{CV} & \textbf{Mín.--Máx.} \\
+\midrule
+\textit{Backend} -- requisitos funcionais & 7 & 16,0 & 1,7 & 10,8\% & 13--18 \\
+\textit{Backend} -- tarefas & 7 & 26,6 & 4,2 & 15,6\% & 22--34 \\
+\textit{Backend} -- ambiguidades & 7 & 5,9 & 2,7 & 45,6\% & 3--10 \\
+\textit{Backend} -- testes novos & 7 & 10,3 & 4,3 & 41,9\% & 5--16 \\
+\textit{Frontend} -- requisitos funcionais & 5 & 11,2 & 5,4 & 48,2\% & 6--20 \\
+\textit{Frontend} -- tarefas & 5 & 19,0 & 10,5 & 55,2\% & 7--35 \\
+\textit{Frontend} -- testes novos & 5 & 10,2 & 9,3 & 91,3\% & 3--26 \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores (2026). CV = desvio-padrão / média.}
+\end{table}
+
+As especificações do \textit{backend} têm tamanho bastante regular (CV de 10,8\% nos requisitos e 15,6\% nas tarefas): a equipe dividiu o domínio em fatias de esforço parecido. No \textit{frontend}, a variação é muito maior e tem direção definida: o tamanho cai de forma estritamente monotônica da primeira para a última especificação (correlação de Spearman entre a ordem e o número de tarefas $\rho = -1{,}00$). A \texttt{Spec 001} concentrou a fundação comum (cliente HTTP, autenticação, \textit{shell} e componentes), o que tornou as especificações seguintes progressivamente menores. Já as ambiguidades do \textit{backend} variam bastante (CV de 45,6\%) e não acompanham o tamanho da especificação: os picos ocorreram nas \texttt{Specs 006} e \texttt{007}, que nasceram de revisões críticas da arquitetura.
+
+\subsection{Correlações e Comparação entre Camadas}
+
+A Tabela~\ref{tab:spearman} mostra as correlações de Spearman entre os indicadores.
+
+\begin{table}[!htb]
+\centering
+\caption{Correlações de Spearman entre os indicadores das especificações}
+\label{tab:spearman}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Par de indicadores} & \textbf{\textit{n}} & \textbf{$\rho$} & \textbf{Valor-\textit{p}} \\
+\midrule
+Requisitos funcionais $\times$ tarefas (\textit{backend} + \textit{frontend}) & 12 & 0,93 & $<$ 0,001 \\
+Requisitos funcionais $\times$ tarefas (\textit{backend}) & 7 & 0,64 & 0,125 \\
+Requisitos funcionais $\times$ tarefas (\textit{frontend}) & 5 & 1,00 & $<$ 0,001 \\
+Tarefas $\times$ testes novos (\textit{backend} + \textit{frontend}) & 12 & 0,66 & 0,020 \\
+Ambiguidades $\times$ tarefas (\textit{backend}) & 7 & 0,13 & 0,788 \\
+Tarefas $\times$ \textit{tokens} da fase \texttt{implement} (\textit{frontend}) & 5 & 0,50 & 0,391 \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{table}
+
+Três resultados se destacam. Primeiro, o número de tarefas cresce de forma consistente com o número de requisitos ($\rho = 0{,}93$; $p < 0{,}001$): a decomposição feita na fase \texttt{tasks} é proporcional ao escopo especificado, o que torna o esforço previsível a partir da especificação. Essa proporção é quase idêntica nas duas camadas -- 1,66 tarefa por requisito no \textit{backend} e 1,70 no \textit{frontend} --, embora sejam tecnologias, equipes de especificação e momentos diferentes. Segundo, especificações com mais tarefas também geraram mais testes ($\rho = 0{,}66$; $p = 0{,}020$), coerente com a regra de que cada história de usuário inclui etapas de teste. Terceiro, nem as ambiguidades nem o consumo de \textit{tokens} acompanham o número de tarefas: ambiguidades dependem do grau de incerteza do domínio, e o consumo de \textit{tokens} depende do volume de contexto lido pelo agente (a \texttt{Spec 003}, com 19 tarefas, consumiu mais que a \texttt{Spec 001}, com 35).
+
+Na comparação entre camadas pelo teste de Mann-Whitney, as diferenças de mediana em requisitos (16 $\times$ 10; $p = 0{,}101$), tarefas (26 $\times$ 19; $p = 0{,}106$) e testes novos (8 $\times$ 6; $p = 0{,}463$) não são estatisticamente significativas. Com amostras deste tamanho, isso indica apenas que não há evidência de diferença, e não que as camadas sejam equivalentes.
+
+\subsection{Taxa de Retrabalho}
+
+Nenhuma das 12 especificações apresentou retrabalho de requisito após o início do código. Uma contagem zero não permite afirmar que a taxa real seja zero; o intervalo de confiança exato de Clopper-Pearson para 0 ocorrências em 12 tentativas vai de 0\% a 26,5\% (95\%, bilateral). Em outras palavras, com a evidência disponível, é improvável que a taxa de retrabalho deste processo seja superior a cerca de um quarto das especificações. Uma amostra maior seria necessária para estreitar esse limite.
+
+% ------------------------------------------------------------------------
+\section{Consumo de \textit{Tokens} e Estimativa de Custo}
+\label{sec:tokens-custo}
+
+\subsection{\textit{Tokens} Registrados no Frontend}
+
+No \textit{frontend}, o utilitário \texttt{tcc-token-tracker} registrou os \textit{tokens} reais de cada fase, lidos do registro de execução do agente (Gemini, via Antigravity CLI). A Tabela~\ref{tab:tokens-fase} apresenta o consumo por fase do SDD.
+
+\begin{table}[!htb]
+\centering
+\caption{\textit{Tokens} consumidos no \textit{frontend} por fase do SDD}
+\label{tab:tokens-fase}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Fase SDD} & \textbf{Entrada} & \textbf{Saída} & \textbf{Total (entrada + saída)} & \textbf{\% do total} \\
+\midrule
+\texttt{constitution} & 189.006 & 31.869 & 220.875 & 9,3\% \\
+\texttt{specify} & 153.412 & 25.424 & 178.836 & 7,5\% \\
+\texttt{plan} & 218.539 & 66.168 & 284.707 & 12,0\% \\
+\texttt{tasks} & 55.283 & 16.500 & 71.783 & 3,0\% \\
+\texttt{implement} & 1.379.347 & 240.729 & 1.620.076 & 68,2\% \\
+\midrule
+Total & 1.995.587 & 380.690 & 2.376.277 & 100,0\% \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base em \texttt{fabrica-frontend/docs/tcc/metrics.csv} (2026). Além desses valores, o agente reaproveitou 33.381.871 \textit{tokens} de contexto em \textit{cache}.}
+\end{table}
+
+As fases de especificação e planejamento (\texttt{constitution}, \texttt{specify}, \texttt{plan} e \texttt{tasks}) consumiram 31,8\% dos \textit{tokens}; a implementação, 68,2\%. Ou seja, cerca de um terço do custo do SDD está nas fases que antecedem o código, que são justamente as que produziram as ambiguidades resolvidas e os contratos usados nos testes. Outro dado relevante é o \textit{cache}: 94\% dos \textit{tokens} de entrada processados foram leituras de contexto já armazenado, porque o agente relê constantemente a \textit{Constitution}, as especificações e o código. Esse reaproveitamento reduz fortemente o custo.
+
+\subsection{Estimativa para o Backend}
+
+No \textit{backend}, o consumo não foi registrado: o utilitário só foi criado no repositório do \textit{frontend}. Para estimá-lo, usou-se o volume de texto produzido como base de proporção. O \textit{frontend} recebeu 1.056.964 caracteres em \textit{commits} (código, documentação SDD e modelos do Spec Kit) e o \textit{backend}, 1.775.946 caracteres, uma razão de 1,68 (entre 1,56 e 1,79, se calculada só com documentação ou só com código). Aplicando essa razão aos \textit{tokens} reais do \textit{frontend}, estimam-se para o \textit{backend} cerca de 3,35 milhões de \textit{tokens} de entrada, 0,64 milhão de saída e 56,1 milhões em \textit{cache}. Trata-se de uma aproximação de ordem de grandeza: o \textit{backend} teve um diagnóstico \textit{brownfield} e duas especificações de revisão arquitetural que provavelmente consumiram mais contexto por caractere produzido.
+
+\subsection{Custo Estimado em Diferentes Modelos}
+
+A equipe utilizou o Gemini por meio do Antigravity, e não pela API paga por \textit{token}. Para estimar quanto o mesmo trabalho custaria via API paga, os \textit{tokens} foram multiplicados pelos preços públicos de sete modelos de três fornecedores, consultados em dezembro de 2026 \cite{google2026pricing, anthropic2026pricing, openai2026pricing}. Adotou-se como premissa que a leitura de \textit{cache} custa 10\% do preço de entrada, uma aproximação dos descontos de \textit{cache} divulgados pelos fornecedores. A Tabela~\ref{tab:custo-modelos} apresenta o resultado.
+
+\begin{table}[!htb]
+\centering
+\caption{Custo estimado do projeto por modelo de linguagem (US\$)}
+\label{tab:custo-modelos}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrrrrr@{}}
+\toprule
+\textbf{Modelo} & \textbf{Entrada} & \textbf{Saída} & \textbf{\textit{Frontend}} & \textbf{\textit{Backend}} & \textbf{Total} & \textbf{Sem \textit{cache}} \\
+ & \multicolumn{2}{c}{\scriptsize(US\$ / 1 milhão)} & \scriptsize(real) & \scriptsize(estimado) & & \\
+\midrule
+Gemini 3.1 Pro (\textit{Preview}) & 2,00 & 12,00 & 15,24 & 25,60 & 40,84 & 201,88 \\
+Gemini 3.8 Flash & 0,75 & 3,75 & 5,43 & 9,12 & 14,55 & 74,94 \\
+Claude Opus 5.5 & 4,00 & 20,00 & 28,95 & 48,64 & 77,59 & 399,69 \\
+Claude Sonnet 5.5 & 2,00 & 10,00 & 14,47 & 24,32 & 38,79 & 199,84 \\
+Claude Haiku 5.5 & 0,10 & 0,50 & 0,72 & 1,22 & 1,94 & 9,99 \\
+GPT-5.5 & 5,00 & 30,00 & 38,09 & 64,00 & 102,09 & 504,71 \\
+GPT-5.4 & 2,50 & 15,00 & 19,04 & 32,00 & 51,04 & 252,35 \\
+\bottomrule
+\end{tabularx}
+\legend{Fonte: Elaborado pelos autores com base nos \textit{tokens} da Tabela~\ref{tab:tokens-fase}, na estimativa do \textit{backend} e nos preços de \citeonline{google2026pricing}, \citeonline{anthropic2026pricing} e \citeonline{openai2026pricing} (2026). Preço do Gemini 3.1 Pro para contextos de até 200 mil \textit{tokens}; Gemini 3.8 Flash com preço promocional válido até 31/12/2026.}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\caption{Custo estimado do projeto completo por modelo, considerando o reaproveitamento de \textit{cache}}
+\label{fig:custo-modelos}
+\includegraphics[width=0.92\textwidth]{figuras/fig06_custo_modelos.pdf}
+\legend{Fonte: Elaborado pelos autores (2026).}
+\end{figure}
+
+Considerando o projeto completo (Figura~\ref{fig:custo-modelos}), os modelos de maior capacidade de cada fornecedor custariam entre US\$~40,84 (Gemini 3.1 Pro) e US\$~102,09 (GPT-5.5), com o Claude Opus 5.5 em posição intermediária (US\$~77,59). Os modelos intermediários das outras duas empresas ficam na mesma faixa do Gemini 3.1 Pro: Claude Sonnet 5.5 (US\$~38,79) e GPT-5.4 (US\$~51,04). Os modelos menores reduzem o custo em uma ordem de grandeza (US\$~14,55 no Gemini 3.8 Flash e US\$~1,94 no Claude Haiku 5.5), mas não foram usados no projeto e não há evidência de que produziriam especificações e código da mesma qualidade.
+
+Dois pontos orientam a leitura desses valores. Primeiro, o custo é baixo em relação ao trabalho entregue: mesmo no modelo mais caro, o projeto custaria cerca de US\$~0,61 por requisito funcional e US\$~0,79 por teste automatizado. Segundo, sem o reaproveitamento de \textit{cache} o custo seria cerca de cinco vezes maior em qualquer modelo (coluna ``Sem \textit{cache}''). Como a dinâmica do SDD faz o agente reler a \textit{Constitution} e as especificações a cada fase, ferramentas que não aproveitam \textit{cache} tornariam o método significativamente mais caro.
+
+% ------------------------------------------------------------------------
+\section{Interpretação Geral dos Resultados}
+\label{sec:interpretacao}
+
+Em conjunto, os resultados indicam que o SDD produziu três efeitos no projeto.
+
+O primeiro é a previsibilidade. As 281 tarefas foram executadas na ordem planejada, e o número de tarefas pode ser previsto pelo número de requisitos especificados, com proporção praticamente igual no \textit{backend} e no \textit{frontend}. Isso mostra que a decomposição feita pelo método se comportou de forma estável em duas camadas com tecnologias diferentes.
+
+O segundo é o deslocamento da descoberta de problemas para antes do código. Foram 54 ambiguidades e dois conflitos de contrato resolvidos na especificação, e nenhum retrabalho de requisito depois. Os defeitos que restaram foram locais e capturados pelos testes. Esse padrão é coerente com a premissa da Engenharia de Requisitos de que defeitos de especificação custam menos quando corrigidos cedo \cite{sommerville2019engenharia}.
+
+O terceiro é o custo. As fases anteriores ao código consumiram cerca de um terço dos \textit{tokens}, e o custo total via API ficaria entre algumas dezenas e cerca de cem dólares nos modelos de maior capacidade. Esse valor é pequeno diante do tempo de desenvolvimento, mas depende do aproveitamento de \textit{cache}.
+
+O resultado do \textit{frontend} também responde à questão deixada em aberto na etapa anterior do trabalho: os ganhos observados no \textit{backend} se repetiram na construção da interface. As cinco especificações e os oito \textit{Pull Requests} do \textit{frontend} foram registrados em 01/12/2026, sobre contratos do \textit{backend} já estabilizados.
+
+% ------------------------------------------------------------------------
+\section{Análise Crítica da Ferramenta e Ameaças à Validade}
+\label{sec:ameacas}
+
+A experiência evidenciou fortalezas e limitações do \textit{GitHub Spec Kit} (\texttt{1.4.6.dev0} no \textit{backend} e \texttt{1.4.7.dev0} no \textit{frontend}):
+\begin{itemize}
+    \item pontos fortes: a \textit{Constitution} impede que o agente comece a codificar antes da aprovação da especificação; a compatibilidade \textit{brownfield} permitiu adotar o método sobre uma base existente; e o ciclo \texttt{analyze} + TDD transforma especificações em critérios verificáveis;
+    \item limitações: nome divergente da integração na CLI (\textit{Antigravity} $\times$ \texttt{agy}); modelos pensados para repositórios simples, que exigiram adaptação para o monorepo multimódulo; necessidade de disciplina humana para manter as métricas atualizadas; e ausência de registro nativo de \textit{tokens}, suprida no \textit{frontend} por um utilitário próprio.
+\end{itemize}
+
+Reconhecem-se as seguintes ameaças à validade:
+\begin{enumerate}[label=(\roman*)]
+    \item trata-se de um estudo de caso único, em contexto acadêmico e assistido por IA, com amostras pequenas (12 especificações); os testes estatísticos indicam tendências e não permitem generalização \cite{yin2015estudo};
+    \item a validação externa ocorreu sobre o simulador \textit{Metrika}, sem ambiente produtivo da terceirizada nem do ERP SAP;
+    \item o consumo de \textit{tokens} do \textit{backend} é uma estimativa por proporção, e os preços dos modelos mudam com frequência;
+    \item os dois repositórios foram especificados com apoio do mesmo agente e da mesma família de modelos, o que pode explicar parte da semelhança entre as camadas;
+    \item ainda não houve validação com os usuários finais (instrumentadores) em ambiente real.
+\end{enumerate}

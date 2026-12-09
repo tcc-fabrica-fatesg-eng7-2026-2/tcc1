@@ -1,0 +1,465 @@
+% ========================================================================
+% GUIA DE ESTUDO PARA A BANCA — TCC / Fábrica de Software (2026/2)
+% Compilar:  latexmk -pdf guia_estudo_banca.tex
+% ========================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{longtable,tabularx,booktabs,array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.misc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{fundo}{HTML}{EAF1F8}
+\definecolor{alerta}{HTML}{FFF4E5}
+\definecolor{borda}{HTML}{B45F06}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Guia de estudo para a banca}
+\rhead{\small TCC -- Fábrica de Software 2026/2}
+\cfoot{\thepage}
+
+% Caixas simples (sem pacotes extras)
+\newcommand{\caixa}[2]{\par\noindent\colorbox{fundo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{#1}\par #2}}\par\medskip}
+\newcommand{\atencao}[1]{\par\noindent\fcolorbox{borda}{alerta}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{Atenção:} #1}}\par\medskip}
+\newcommand{\pergunta}[2]{\item \textbf{#1}\\ \emph{Resposta curta:} #2}
+
+\begin{document}
+
+% ------------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\Huge\bfseries\color{azul} Guia de Estudo para a Banca\par}
+\vspace{0.8cm}
+{\Large Automação do Ciclo de Calibração com\\ \emph{Specification-Driven Development} (SDD)\par}
+\vspace{1.5cm}
+{\large Material interno de preparação da equipe\par}
+\vspace{0.5cm}
+{\normalsize Daniel Douglas \quad José Carlos \quad Lucas Alves \quad Pedro Henrique\par}
+\vfill
+{\normalsize Baseado nas observações do professor de 02/12/2026,\\ na monografia (versão prévia) e nos repositórios \texttt{tcc1}, \texttt{fabrica-backend} e \texttt{fabrica-frontend}.\par}
+\vspace{1cm}
+{\normalsize Goiânia, dezembro de 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ========================================================================
+\section{Como usar este guia}
+
+O professor pediu que a equipe tenha ``na ponta da língua'' as ferramentas, os termos técnicos, o ciclo do SDD e o conteúdo das referências citadas. Este guia está organizado nessa ordem. Cada item traz uma explicação \emph{simples} (como você falaria para a banca em 20 segundos) e, quando útil, um detalhe a mais para quando a banca aprofundar.
+
+\caixa{Regra de ouro para responder}{Comece pela frase simples, dê \emph{um} exemplo do nosso projeto e pare. Se a banca quiser mais, ela pergunta. Exemplo: ``\emph{Transactional Outbox} é gravar o evento na mesma transação do banco e publicar no Kafka depois. Usamos no \texttt{scheduling-service} para não perder o evento de calibração se o serviço cair entre o \emph{commit} e o envio.''}
+
+\subsection*{Checklist das observações do professor}
+
+\begin{longtable}{P{6.0cm}P{2.6cm}P{6.5cm}}
+\toprule
+\textbf{Observação} & \textbf{Onde está aqui} & \textbf{Ação da equipe} \\
+\midrule
+\endhead
+Ler resumo/objetivo das referências citadas & Seção~\ref{sec:refs} & Cada membro lê o bloco inteiro; dividir aprofundamento (Seção~\ref{sec:divisao}). \\
+Revisar referências de mesmo teor; citar só a mais recente quando não houver citação direta & Seção~\ref{sec:duplicadas} & Aplicar as trocas sugeridas na monografia. \\
+Explicação simples de cada ferramenta & Seção~\ref{sec:ferramentas} & Treinar em voz alta. \\
+Explicação simples de cada termo (\emph{Brownfield}, \emph{Hardening}...) & Seção~\ref{sec:glossario} & Treinar em voz alta. \\
+Clareza do ciclo de vida do SDD & Seção~\ref{sec:ciclo} & Saber desenhar o ciclo no quadro. \\
+Capa fora do padrão; títulos grandes; cuidado com negrito & Seção~\ref{sec:formatacao} & Corrigir no \LaTeX{} da monografia. \\
+Frontend em andamento & Seção~\ref{sec:front} & Saber dizer o que está pronto e o que falta. \\
+Gestão de projeto & Seção~\ref{sec:gestao} & Saber explicar o cronograma do ProjectLibre. \\
+Dica: rodiziar quem responde e complementar a fala & Seção~\ref{sec:apresentacao} & Combinar ``dono'' de cada tema. \\
+\bottomrule
+\end{longtable}
+
+% ========================================================================
+\section{Ciclo de vida do SDD}
+\label{sec:ciclo}
+
+\caixa{Em uma frase}{No SDD, a \emph{especificação versionada} é o artefato principal: primeiro se escreve \emph{o quê} o sistema deve fazer, depois \emph{como} fazer, depois a lista de tarefas, confere-se tudo e só então se escreve código --- com testes antes (TDD). O código passa a ser consequência da especificação aprovada, e não o lugar onde as decisões são improvisadas.}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.75cm,
+  fase/.style={rounded rectangle, draw=azul, fill=fundo, thick, minimum height=0.9cm, minimum width=2.1cm, font=\small\bfseries, align=center},
+  gate/.style={font=\scriptsize, text=borda, align=center},
+  seta/.style={-{Stealth[length=2.5mm]}, thick, azul}]
+\node[fase] (c) {constitution};
+\node[fase, right=of c] (s) {specify};
+\node[fase, right=of s] (cl) {clarify\\[-2pt]{\scriptsize(opcional)}};
+\node[fase, right=of cl] (p) {plan};
+\node[fase, below=1.3cm of p] (t) {tasks};
+\node[fase, left=of t] (a) {analyze};
+\node[fase, left=of a] (i) {implement};
+\node[fase, left=of i, fill=white] (v) {testes verdes\\[-2pt]{\scriptsize + PR}};
+\draw[seta] (c) -- (s); \draw[seta] (s) -- (cl); \draw[seta] (cl) -- (p);
+\draw[seta] (p) -- (t); \draw[seta] (t) -- (a); \draw[seta] (a) -- (i); \draw[seta] (i) -- (v);
+\draw[seta, dashed] (v.north) to[bend left=25] node[gate, left, pos=0.4]{próxima spec} (s.south west);
+\node[gate, above=0.05cm of c] {aprovação humana};
+\node[gate, above=0.05cm of s] {aprovação humana};
+\node[gate, above=0.05cm of p] {Constitution Check};
+\node[gate, below=0.05cm of a] {0 problemas críticos};
+\end{tikzpicture}
+\end{center}
+
+\begin{longtable}{P{2.4cm}P{5.2cm}P{3.4cm}P{3.4cm}}
+\toprule
+\textbf{Fase} & \textbf{O que acontece (simples)} & \textbf{Artefato gerado} & \textbf{No nosso projeto} \\
+\midrule
+\endhead
+\texttt{consti\-tution} & Regras inegociáveis do projeto: arquitetura, segurança, padrão de erros, testes obrigatórios. Não se escreve código aqui. & \texttt{constitution.md}\ (versionada: v1.0.0 $\rightarrow$ v1.1.0) & Emenda v1.1.0 na Spec 007 para admitir \texttt{api-gateway} e \texttt{notification-service}. \\
+\texttt{specify} & Descreve \emph{o quê} o usuário precisa, sem falar de tecnologia: histórias, cenários \emph{Given/When/Then}, requisitos (FR) e critérios de sucesso (SC). & \texttt{spec.md} + \emph{checklist} de qualidade & 112 requisitos funcionais nas 7 specs. \\
+\texttt{clarify} & Perguntas para eliminar dúvidas que sobraram na especificação. & Respostas anexadas à spec & Opcional; usado pouco. \\
+\texttt{plan} & Decide \emph{como}: tecnologia, banco, contratos de API e eventos, pesquisa no código existente (\emph{brownfield}). Confere contra a \emph{constitution}. & \texttt{plan.md}, \texttt{research.md}, \texttt{data-model.md}, contratos OpenAPI/JSON Schema, \texttt{quickstart.md} & Onde se descobriu que o Metrika não tem \emph{webhook} (ADR-004). \\
+\texttt{tasks} & Quebra o plano em tarefas pequenas e ordenadas, com os testes antes do código. & \texttt{tasks.md} (T001, T002\dots) & 186 tarefas no total. \\
+\texttt{analyze} & Auditoria cruzada: todo requisito tem tarefa e teste? O modelo de dados bate com o contrato? & Relatório de cobertura & 100\% de cobertura e 0 problemas críticos em todas as specs. \\
+\texttt{implement} & Executa as tarefas em TDD (\emph{Red}$\rightarrow$\emph{Green}$\rightarrow$\emph{Refactor}) e roda a suíte inteira. & Código + testes & 72/72 testes verdes no \emph{backend}. \\
+\bottomrule
+\end{longtable}
+
+\atencao{Saiba diferenciar: \textbf{SDD} é a metodologia; \textbf{GitHub Spec Kit} é a ferramenta que a operacionaliza; \textbf{Antigravity} é o agente/CLI que executou as fases; \textbf{Gemini} é o modelo de linguagem por trás do agente. A decisão em cada portão foi \emph{humana} (\emph{human-in-the-loop}).}
+
+\subsection*{SDD versus o que já existia}
+\begin{itemize}
+\item \textbf{vs. \emph{vibe coding}}: no \emph{vibe coding} a intenção fica perdida no histórico do chat; no SDD ela fica versionada em arquivos revisáveis.
+\item \textbf{vs. ágil convencional}: o SDD não substitui o ágil; ele adiciona formalização \emph{antes} de codificar. Cada spec é uma fatia incremental, como uma \emph{sprint}.
+\item \textbf{vs. TDD}: o TDD está \emph{dentro} do SDD, na fase \texttt{implement}. O SDD trata também requisitos, contratos e arquitetura.
+\item \textbf{Raízes}: Engenharia de Requisitos (Sommerville), \emph{Design by Contract} (Meyer, 1992), TDD (Beck, 2003) e \emph{Contract-First} (OpenAPI).
+\item \textbf{Limitação honesta}: para protótipo descartável ou ajuste cosmético, o SDD é burocrático demais.
+\end{itemize}
+
+% ========================================================================
+\section{Ferramentas utilizadas --- explicação simples}
+\label{sec:ferramentas}
+
+\subsection{Metodologia e IA}
+\begin{longtable}{P{3.3cm}P{6.4cm}P{5.6cm}}
+\toprule
+\textbf{Ferramenta} & \textbf{O que é (simples)} & \textbf{Por que usamos} \\
+\midrule
+\endhead
+GitHub Spec Kit & Kit da GitHub com comandos e modelos que guiam um agente de IA pelas fases do SDD (\texttt{specify}, \texttt{plan}, \texttt{tasks}\dots). & Padroniza o processo e gera os artefatos de forma rastreável. Versão \texttt{1.4.6.dev0}. \\
+Antigravity (CLI \texttt{agy}) & Ambiente/agente de programação do Google que executa comandos, lê e edita arquivos usando um modelo Gemini. & Foi o ``executor'' das fases do Spec Kit, sob revisão humana. \\
+Gemini & Família de modelos de linguagem (LLM) do Google. & Modelo usado pelo Antigravity para redigir specs, planos, testes e código. \\
+LLM / \emph{token} & LLM é um modelo que gera texto prevendo o próximo trecho. \emph{Token} é a unidade de texto que ele lê/gera (aprox. 4 caracteres). & O custo da IA é cobrado por milhão de tokens de entrada e de saída. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Backend}
+\begin{longtable}{P{3.3cm}P{6.4cm}P{5.6cm}}
+\toprule
+\textbf{Ferramenta} & \textbf{O que é (simples)} & \textbf{Por que usamos} \\
+\midrule
+\endhead
+Java 21 & Linguagem e versão de suporte longo (LTS). & Tipagem forte, \emph{records}, maturidade em sistemas corporativos. \\
+Maven (multi-módulo) & Gerenciador de \emph{build} e dependências; ``multi-módulo'' = vários projetos num só repositório (monorepo). & Os 7 módulos compilam e testam juntos com versões unificadas. \\
+Spring Boot 3.2 & \emph{Framework} que acelera a criação de serviços Java (web, banco, segurança). & Base dos 5 microsserviços de domínio. \\
+Spring Cloud Gateway & \emph{API Gateway} reativo (WebFlux/Netty). & Porta única \texttt{:8080} para o \emph{frontend}: JWT, CORS, \emph{rate limit}. \\
+PostgreSQL 16 & Banco de dados relacional. & Um banco por serviço (\emph{Database-per-Service}). \\
+H2 & Banco em memória. & Só nos testes, para rodar rápido sem infraestrutura. \\
+Flyway & Versionador do esquema do banco (scripts \texttt{V1\_\_init.sql}, \texttt{V2}\dots). & Banco evolui de forma controlada e repetível. \\
+ShedLock & Trava distribuída para tarefas agendadas. & Evita que duas réplicas executem o mesmo \emph{job} de \emph{polling}/monitoramento ao mesmo tempo. \\
+Apache Kafka 3.7 (KRaft) & Plataforma de mensagens/eventos. Produtores publicam em tópicos; consumidores leem. KRaft = sem ZooKeeper. & Comunicação assíncrona e desacoplada entre serviços. \\
+Apache POI & Biblioteca Java para ler arquivos do Office. & Importar a planilha \texttt{AN-NR-MAN-1001} (\texttt{.xlsx}). \\
+JWT & ``Crachá'' digital assinado que o usuário apresenta a cada requisição. & Autenticação sem sessão no servidor (\emph{stateless}). \\
+OpenTelemetry (OTLP) & Padrão aberto para coletar \emph{traces}, métricas e logs. & Instrumentação única, sem prender a um fornecedor. \\
+Grafana LGTM & Pilha: \textbf{L}oki (logs), \textbf{G}rafana (painéis), \textbf{T}empo (\emph{traces}), \textbf{M}imir/Prometheus (métricas). & Ver o caminho de uma requisição por todos os serviços. \\
+JUnit 5 & \emph{Framework} de testes Java. & Base do TDD. \\
+\texttt{@EmbeddedKafka} & Kafka ``de mentira'' que sobe dentro do teste. & Testar eventos sem infraestrutura externa. \\
+Docker / Compose & Docker empacota o serviço num contêiner; Compose sobe vários contêineres juntos. & 4 \emph{composes}: dev, stack completa, observabilidade dev e prod. \\
+GitHub Actions & Integração contínua (CI) na nuvem do GitHub. & Roda \texttt{mvn test} a cada \emph{push/PR}. \\
+\texttt{system-api-mock} (Metrika) & Simulador da API da empresa terceirizada (Python/FastAPI/SQLite). & A API real não foi liberada; o \emph{mock} reproduz o comportamento dela. \\
+Mailpit & Servidor de e-mail falso para desenvolvimento. & Ver os alertas SMTP sem enviar e-mail de verdade. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Frontend (em andamento)}
+\begin{longtable}{P{3.3cm}P{6.4cm}P{5.6cm}}
+\toprule
+\textbf{Ferramenta} & \textbf{O que é (simples)} & \textbf{Por que usamos} \\
+\midrule
+\endhead
+React 19 + TypeScript & Biblioteca de interfaces + JavaScript com tipos. & Telas componentizadas e menos erros em tempo de desenvolvimento. \\
+Vite & Ferramenta de \emph{build} e servidor de desenvolvimento rápido. & Inicialização e recarga quase instantâneas. \\
+Tailwind CSS 4 & CSS por classes utilitárias. & Estilização rápida e consistente. \\
+TanStack React Query & Gerencia chamadas à API, \emph{cache} e recarregamento. & Dados do \emph{gateway} sempre sincronizados na tela. \\
+React Hook Form + Zod & Formulários + validação por esquema. & Validação dos cadastros espelhando os contratos do \emph{backend}. \\
+Vitest + Testing Library + MSW & Testes unitários/de componente; MSW simula a API. & TDD também no \emph{frontend}, sem depender do \emph{backend} no ar. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Gestão e documentação}
+\begin{longtable}{P{3.3cm}P{6.4cm}P{5.6cm}}
+\toprule
+\textbf{Ferramenta} & \textbf{O que é (simples)} & \textbf{Por que usamos} \\
+\midrule
+\endhead
+ProjectLibre & Software livre de gestão de projetos (alternativa ao MS Project): EAP, Gantt, dependências, recursos, linha de base. & Cronograma do TCC e medição planejado $\times$ realizado. \\
+Git / GitHub / PR & Versionamento; \emph{Pull Request} = pedido de revisão antes de juntar o código. & Separar linha de base pré-SpecKit das branches de cada spec. \\
+\LaTeX{} + abn\TeX{}2 & Sistema de composição de textos com classe que segue a ABNT. & Monografia no padrão ABNT. \\
+ADR & \emph{Architectural Decision Record}: documento curto com contexto, opções, decisão e consequências. & 7 ADRs registram por que escolhemos cada caminho. \\
+\bottomrule
+\end{longtable}
+
+% ========================================================================
+\section{Glossário de termos --- explicação simples}
+\label{sec:glossario}
+
+\begin{longtable}{P{3.6cm}P{11.8cm}}
+\toprule
+\textbf{Termo} & \textbf{Explicação simples (e exemplo no projeto)} \\
+\midrule
+\endhead
+\multicolumn{2}{l}{\textbf{\color{azul}Metodologia e processo}}\\
+\emph{Brownfield} & Desenvolver sobre um sistema que \emph{já existe} (o oposto é \emph{greenfield}, começar do zero). Nosso \emph{backend} já tinha \texttt{iam} e \texttt{equipment} parciais de agosto; o SDD foi aplicado em cima deles. \\
+\emph{Greenfield} & Projeto novo, sem código legado. \\
+Linha de base pré-SpecKit & Estado do código antes do SDD (commits \texttt{ab0d54f}/\texttt{9f3aba5}), usado para comparar ``antes $\times$ depois''. \\
+\emph{Constitution} & Documento de regras arquiteturais inegociáveis do repositório. Mudar exige nova versão e justificativa. \\
+\emph{Scope Guard} & Trava da \emph{constitution} que impede o agente de codificar antes da hora ou fora do escopo. \\
+\emph{Human-in-the-loop} & A IA propõe, um humano aprova em cada portão de fase. \\
+\emph{Vibe coding} & Programar com IA por conversa informal, sem especificação. Rápido no início, caro em retrabalho. \\
+\emph{Shift-left} & Trazer a verificação para o início do processo, quando corrigir é mais barato. \\
+TDD (\emph{Red--Green--Refactor}) & Escrever o teste primeiro (falha = vermelho), escrever o mínimo de código para passar (verde) e melhorar o código (refatorar). \\
+FR / SC / US & \emph{Functional Requirement}, \emph{Success Criterion} e \emph{User Story} --- itens numerados da \texttt{spec.md}. \\
+Ambiguidade pré-código & Dúvida ou divergência encontrada \emph{antes} de codificar. Foram 46 no projeto. \\
+Retrabalho arquitetural & Ter que refazer a estrutura depois de implementada. Foram 0 na fase SDD. \\
+DSR (\emph{Design Science Research}) & Método de pesquisa em que se \emph{constrói um artefato} para resolver um problema real e se avalia o resultado. Nosso artefato é o \emph{backend}. \\
+Estudo de caso & Investigação profunda de um único caso em seu contexto real (Yin). Por isso não generalizamos estatisticamente. \\
+\multicolumn{2}{l}{\textbf{\color{azul}Arquitetura}}\\
+Microsserviços & Sistema dividido em serviços pequenos, independentes, cada um com seu banco e seu \emph{deploy}. Temos 5 de domínio + \emph{gateway} + biblioteca comum. \\
+Monorepo multi-módulo & Todos os módulos num único repositório Git e num único \emph{build} Maven. \\
+DDD (\emph{Domain-Driven Design}) & Modelar o software a partir da linguagem e das regras do negócio (aqui, metrologia). \\
+\emph{Bounded Context} & Fronteira dentro da qual um termo tem um significado único. Cada microsserviço é um contexto (IAM, Equipamentos, Agendamento, Integração, Notificação). \\
+\emph{Database-per-Service} & Cada serviço tem seu próprio banco; ninguém lê o banco do outro. \\
+ACL (\emph{Anti-Corruption Layer}) & Camada que traduz o modelo de um sistema externo para o nosso, impedindo que ele ``contamine'' o domínio. É o \texttt{integration-service} diante do Metrika. \\
+\emph{API Gateway} & Porta de entrada única: o \emph{frontend} fala só com ela, que repassa para o serviço certo. \\
+\emph{Rate limiting} & Limitar quantas requisições um cliente faz por tempo. Excesso recebe HTTP 429. \\
+CORS & Regra do navegador que define quais sites podem chamar a API. \\
+RBAC & Controle de acesso por papel: \texttt{ADMINISTRADOR} e \texttt{INSTRUMENTADOR}. \\
+JWT \emph{access/refresh} & \emph{Access} é o crachá de curta duração; \emph{refresh} serve para pedir um novo sem logar de novo. \\
+Multi-filial & Cada usuário só enxerga dados da sua filial (isolamento de dados). \\
+\emph{Stateless} & O servidor não guarda sessão; tudo que precisa vem no JWT. Facilita escalar. \\
+Contract-First / OpenAPI & Escrever o contrato da API (OpenAPI 3.1) antes do código; \emph{frontend} e \emph{backend} trabalham em paralelo sobre ele. \\
+JSON Schema & Contrato do formato de um JSON --- usamos para os eventos Kafka. \\
+RFC 9457 (\emph{Problem Details}) & Padrão de resposta de erro em JSON (\texttt{application/problem+json}). Substituiu a RFC 7807. \\
+\multicolumn{2}{l}{\textbf{\color{azul}Mensageria e consistência}}\\
+EDA (arquitetura orientada a eventos) & Serviços avisam ``algo aconteceu'' publicando eventos; quem tem interesse reage. Reduz acoplamento. \\
+Tópico Kafka & ``Canal'' nomeado onde eventos são publicados, ex.: \texttt{scheduling.calibration.commands}. \\
+\emph{Dual-write} & Gravar no banco \emph{e} no Kafka em dois passos separados. Se cair no meio, os dois ficam inconsistentes. \\
+\emph{Transactional Outbox} & Solução do \emph{dual-write}: grava o evento numa tabela \emph{outbox} na mesma transação do dado; um processo publica no Kafka depois. Nada se perde. \\
+Idempotência & Processar a mesma mensagem duas vezes dá o mesmo resultado da primeira. Usamos tabela \texttt{EventoProcessado}. \\
+DLT / DLQ & \emph{Dead Letter Topic/Queue}: ``caixa de mensagens problemáticas''. Mensagem corrompida vai para \texttt{.DLT} em vez de travar a fila. \\
+\emph{Retry} & Tentar de novo automaticamente após falha temporária. \\
+CQRS & Separar o modelo de escrita do modelo de leitura. O agendamento mantém cópias locais (\emph{snapshots}) dos instrumentos só para ler rápido. \\
+\emph{Snapshot} / projeção & Cópia de leitura de dados de outro serviço, atualizada por eventos. \\
+Saga & Transação longa entre serviços feita em passos locais; se um passo falha, executa \emph{ações compensatórias}. Ex.: solicitação de calibração $\rightarrow$ Metrika $\rightarrow$ certificado $\rightarrow$ validação. \\
+\emph{Polling} vs. \emph{Webhook} & \emph{Polling}: nós perguntamos de tempos em tempos ``tem novidade?''. \emph{Webhook}: o outro sistema nos avisa. O Metrika não tem \emph{webhook}, então usamos \emph{polling} (ADR-004). \\
+\multicolumn{2}{l}{\textbf{\color{azul}Produção e operação}}\\
+\emph{Hardening} & ``Blindar'' o sistema para produção: migrações versionadas, Outbox, DLT, travas de \emph{jobs}, CORS/RBAC, contêiner sem \emph{root}, CI. Foi a Spec 006. \\
+\emph{Fail-fast} & Falhar logo na inicialização se faltar algo obrigatório (ex.: credenciais em produção), em vez de rodar inseguro. \\
+Contêiner \emph{non-root} & Contêiner que não roda como administrador, reduzindo dano em caso de invasão. \\
+CI/CD & Integração contínua (testes automáticos a cada mudança) / entrega contínua. \\
+Observabilidade & Capacidade de entender o que acontece \emph{dentro} do sistema olhando o que ele emite: \emph{traces}, métricas e logs. Monitoramento diz \emph{se} quebrou; observabilidade ajuda a descobrir \emph{por quê}. \\
+\emph{Trace} / \emph{span} / \texttt{trace\_id} & \emph{Trace} é o caminho completo de uma requisição; cada etapa é um \emph{span}; o \texttt{trace\_id} liga tudo. No teste ao vivo, 1 \texttt{trace\_id} ligou 11 \emph{spans}. \\
+Métricas RED & \textbf{R}ate (taxa), \textbf{E}rrors (erros), \textbf{D}uration (latência). \\
+Logs \texttt{ERROR}-only & Em produção só enviamos logs de erro, com dados sensíveis mascarados --- menos custo e menos vazamento. \\
+\emph{Tail sampling} & Decidir guardar um \emph{trace} só depois de vê-lo inteiro (ex.: guardar os que deram erro). \\
+\multicolumn{2}{l}{\textbf{\color{azul}Domínio (metrologia)}}\\
+Calibração & Comparar um instrumento com um padrão de referência para saber seu erro. \\
+Certificado de calibração & Documento emitido pelo laboratório com os resultados; tem número, data e validade. \\
+Rastreabilidade metrológica & Cadeia documentada de calibrações até um padrão nacional/internacional. \\
+Periodicidade / vencimento & Intervalo entre calibrações; o sistema alerta antes de vencer. \\
+Farol & Painel visual do status de vencimento (em dia / a vencer / vencido). \\
+ISO/IEC 17025 & Norma de competência de laboratórios de ensaio e calibração. \\
+ISO 9001 & Norma de sistema de gestão da qualidade; exige controle dos equipamentos de medição. \\
+\bottomrule
+\end{longtable}
+
+% ========================================================================
+\section{Referências citadas --- resumo, objetivo e onde usamos}
+\label{sec:refs}
+
+Para cada obra: o que é, a ideia central e onde aparece na monografia. Se a banca perguntar ``o que esse autor diz?'', responda com a \emph{ideia central}.
+
+\newcommand{\refbloco}[4]{\item \textbf{#1}\\ \emph{O que é:} #2\\ \emph{Ideia central:} #3\\ \emph{Onde usamos:} #4}
+
+\subsection{Engenharia de Software e Metodologia SDD}
+\begin{itemize}[leftmargin=*]
+\refbloco{SOMMERVILLE (2019) --- \emph{Engenharia de Software}, 10.\,ed.}{Livro-texto clássico que cobre todo o ciclo: requisitos, projeto, testes, evolução e gestão.}{Erros de requisitos são os mais caros de corrigir quando descobertos tarde; por isso, investir em especificação e validação cedo compensa.}{Justificativa do SDD (descobrir ambiguidades antes do código) e na resposta à questão de pesquisa.}
+\refbloco{MEYER (1992) --- \emph{Applying ``Design by Contract''} (IEEE Computer)}{Artigo que formaliza o \emph{Design by Contract}, nascido na linguagem Eiffel.}{Componentes devem interagir por contratos explícitos: \emph{pré-condições} (o que o chamador garante), \emph{pós-condições} (o que o método garante) e \emph{invariantes}.}{Raiz conceitual do SDD e do \emph{Contract-First} (OpenAPI/JSON Schema).}
+\refbloco{BECK (2003) --- \emph{Test-Driven Development: by example}}{Livro que define o TDD com exemplos práticos.}{Escrever o teste antes do código em ciclos curtos \emph{Red--Green--Refactor}; os testes viram especificação executável.}{Fase \texttt{implement}; defeitos capturados antes do \emph{commit}.}
+\refbloco{RICHARDS e FORD (2020) --- \emph{Fundamentals of Software Architecture}}{Guia sobre o papel do arquiteto, características arquiteturais e estilos (camadas, microsserviços, eventos).}{Arquitetura é feita de \emph{trade-offs}; decisões devem ser registradas (ADRs) e características como escalabilidade e testabilidade, explicitadas.}{Problemas de sistemas distribuídos; ADRs; comparativo de metodologias.}
+\refbloco{GITHUB (2025) --- \emph{Spec Kit}}{Repositório oficial do kit de ferramentas para SDD com agentes de IA.}{A especificação é o artefato primário; fases \texttt{constitution} $\rightarrow$ \texttt{specify} $\rightarrow$ \texttt{plan} $\rightarrow$ \texttt{tasks} $\rightarrow$ \texttt{implement}, contra o \emph{vibe coding}.}{Referência central: ciclo SDD, figura do ciclo, Cap.~3 inteiro.}
+\end{itemize}
+
+\subsection{Arquitetura, DDD e microsserviços}
+\begin{itemize}[leftmargin=*]
+\refbloco{EVANS (2016) --- \emph{Domain-Driven Design}}{Obra fundadora do DDD (original de 2003).}{O modelo do software deve refletir o domínio, com \emph{linguagem ubíqua} compartilhada com especialistas e \emph{bounded contexts} delimitando modelos.}{Base da divisão em contextos (Cap.~1).}
+\refbloco{VERNON (2016) --- \emph{Implementando Domain-Driven Design}}{Livro prático de DDD (original de 2013).}{Como aplicar DDD: agregados, eventos de domínio, mapas de contexto e integração entre \emph{bounded contexts}.}{Junto com Evans na proposta da arquitetura.}
+\refbloco{NEWMAN (2015) --- \emph{Criando Microsserviços}}{Introdução prática a microsserviços.}{Serviços pequenos, autônomos, alinhados a capacidades de negócio, com \emph{deploy} independente e banco próprio.}{Cap.~2, decomposição em serviços.}
+\refbloco{RICHARDSON (2018) --- \emph{Microservices Patterns}}{Catálogo de padrões para microsserviços com exemplos em Java.}{Problemas de dados distribuídos se resolvem com padrões: \emph{Saga}, \emph{Transactional Outbox}, CQRS, \emph{API Gateway}, \emph{Database-per-Service}.}{\emph{API Gateway}, CQRS e \emph{Saga} (Cap.~2).}
+\refbloco{FOWLER (2006) --- \emph{Padrões de Arquitetura de Aplicações Corporativas}}{Catálogo de padrões para sistemas corporativos (original de 2002).}{Padrões recorrentes de camadas, acesso a dados e integração (ex.: \emph{Gateway}, \emph{Repository}, \emph{Data Mapper}).}{Junto com Richardson no \emph{API Gateway}.}
+\refbloco{KLEPPMANN (2017) --- \emph{Designing Data-Intensive Applications}}{Referência sobre sistemas de dados distribuídos.}{Confiabilidade, escalabilidade e consistência; \emph{logs} de eventos, replicação, e por que o \emph{dual-write} é perigoso (base do Outbox).}{CQRS/\emph{snapshots} e \emph{Transactional Outbox}.}
+\refbloco{NYGARD (2018) --- \emph{Release It!}, 2.\,ed.}{Livro sobre software pronto para produção.}{Sistemas falham; é preciso projetar para a falha com padrões de estabilidade (\emph{timeouts}, \emph{circuit breaker}, \emph{bulkheads}, filas de rejeito).}{\emph{Retry}, idempotência e DLT (\emph{hardening}).}
+\refbloco{MAJORS, FONG-JONES e MIRANDA (2022) --- \emph{Observability Engineering}}{Livro sobre a prática de observabilidade.}{Observabilidade é poder fazer perguntas novas sobre o sistema sem precisar mudar o código, usando eventos ricos e \emph{traces} distribuídos --- vai além de monitorar métricas fixas.}{Seção de observabilidade.}
+\end{itemize}
+
+\subsection{Especificações técnicas e documentação oficial}
+\begin{itemize}[leftmargin=*]
+\refbloco{OPENAPI INITIATIVE (2021) --- \emph{OpenAPI Specification 3.1.0}}{Padrão para descrever APIs REST em YAML/JSON.}{Contrato legível por máquina: rotas, parâmetros, esquemas e respostas; 3.1 é compatível com JSON Schema.}{Contratos de todos os serviços (\emph{Contract-First}).}
+\refbloco{NOTTINGHAM, WILDE e DALAL (2023) --- RFC 9457}{Norma da IETF que substitui a RFC 7807.}{Formato padrão de erro HTTP em JSON: \texttt{type}, \texttt{title}, \texttt{status}, \texttt{detail}, \texttt{instance}.}{Padrão de erros de todos os serviços.}
+\refbloco{OPENTELEMETRY (2024) --- \emph{Specification}}{Especificação aberta da CNCF.}{API, SDK e protocolo OTLP neutros de fornecedor para \emph{traces}, métricas e logs.}{Instrumentação dos serviços.}
+\refbloco{SPRING (2024) --- documentação Spring Boot / Cloud Gateway}{Documentação oficial.}{Configuração e uso do \emph{framework} e do \emph{gateway}.}{Stack do \emph{backend}.}
+\refbloco{APACHE (2024) --- documentação Apache Kafka}{Documentação oficial.}{Plataforma de \emph{streaming} de eventos distribuída; modo KRaft dispensa ZooKeeper.}{Mensageria.}
+\end{itemize}
+
+\subsection{Normas de qualidade e metrologia}
+\begin{itemize}[leftmargin=*]
+\refbloco{ABNT NBR ISO 9001 (2015)}{Norma de requisitos para sistema de gestão da qualidade.}{Na cláusula de recursos de monitoramento e medição, exige que instrumentos sejam calibrados em intervalos definidos, identificados e protegidos --- com evidência documentada.}{Justifica o controle de calibração e a rastreabilidade para auditorias.}
+\refbloco{ABNT NBR ISO/IEC 17025 (2017)}{Norma de competência de laboratórios de ensaio e calibração.}{Requisitos de imparcialidade, competência e resultados válidos; rastreabilidade metrológica dos resultados; conteúdo dos certificados.}{Validação técnica dos certificados emitidos pela terceirizada.}
+\end{itemize}
+
+\subsection{Metodologia científica}
+\begin{itemize}[leftmargin=*]
+\refbloco{DRESCH, LACERDA e ANTUNES JÚNIOR (2015) --- \emph{Design Science Research}}{Livro brasileiro sobre DSR.}{Pesquisa que projeta e avalia artefatos para resolver problemas reais, gerando conhecimento prescritivo; etapas: problema, artefato, avaliação, comunicação.}{Enquadramento da pesquisa (aplicada, quali-quantitativa).}
+\refbloco{WIERINGA (2014) --- \emph{Design Science Methodology}}{Livro sobre DSR em sistemas de informação e engenharia de software.}{O ciclo de engenharia (problema $\rightarrow$ projeto $\rightarrow$ validação) e a distinção entre problemas de projeto e questões de conhecimento.}{Junto com Dresch no enquadramento.}
+\refbloco{YIN (2015) --- \emph{Estudo de Caso}, 5.\,ed.}{Referência clássica do método estudo de caso.}{Estudar um fenômeno atual em profundidade no seu contexto real; generalização \emph{analítica} (para teoria), não estatística.}{Ameaças à validade (caso único).}
+\end{itemize}
+
+\atencao{As normas ABNT NBR 14724 (2011) e NBR 10520 (2023) estão no \texttt{referencias.bib}, mas \emph{não são citadas} no texto --- por isso não aparecem na lista final. Se a banca perguntar, elas regem a formatação do trabalho e das citações.}
+
+% ========================================================================
+\section{Referências de mesmo teor --- o que ajustar}
+\label{sec:duplicadas}
+
+Orientação do professor: quando duas obras dizem a mesma coisa e \emph{não há citação direta}, citar \emph{apenas a mais recente}.
+
+\begin{longtable}{P{3.6cm}P{4.2cm}P{7.4cm}}
+\toprule
+\textbf{Tema} & \textbf{Citadas juntas} & \textbf{Sugestão} \\
+\midrule
+\endhead
+DDD (Cap.~1, proposta da arquitetura) & Evans (2016) + Vernon (2016) & Citação indireta $\rightarrow$ manter só \textbf{Vernon (2016)}, obra mais recente (original 2013 vs. 2003). Se quiserem a obra fundadora, manter só Evans --- mas não as duas no mesmo ponto. \\
+\emph{API Gateway} (Cap.~2) & Richardson (2018) + Fowler (2006) & Manter só \textbf{Richardson (2018)}: é quem descreve o padrão \emph{API Gateway} para microsserviços. \\
+CQRS/\emph{snapshots} (Cap.~2) & Kleppmann (2017) + Richardson (2018) & Manter só \textbf{Richardson (2018)} nesse ponto. Kleppmann continua na lista, pois tem citação própria (\texttt{\textbackslash citeonline}) no Outbox. \\
+DSR (Cap.~2) & Dresch (2015) + Wieringa (2014) & Manter só \textbf{Dresch (2015)}. Wieringa sai da lista (só aparece nesse ponto). \\
+Microsserviços & Newman (2015) $\times$ Richardson (2018) & Newman aparece sozinho no Cap.~2. Avaliar trocar por Richardson (2018) ou pela 2.\,ed. de Newman (\emph{Criando Microsserviços}, Novatec, 2022). \\
+Problemas de sistemas distribuídos (Cap.~1) & Sommerville (2019) + Richards e Ford (2020) & Teores diferentes (requisitos $\times$ arquitetura). Podem ficar as duas. \\
+Erros HTTP & RFC 9457 (2023) & Já é a mais recente (substitui a RFC 7807). Onde o texto disser ``RFC 7807'', trocar por RFC 9457. \\
+\bottomrule
+\end{longtable}
+
+\atencao{Fowler (2006) e Wieringa (2014) só aparecem nesses pontos. Se forem retirados, saem também da lista de referências, o que o abn\TeX{}2 faz sozinho ao recompilar.}
+
+% ========================================================================
+\section{Frontend --- em andamento}
+\label{sec:front}
+
+\caixa{Como falar}{``O \emph{backend} foi concluído e validado nesta etapa. O \emph{frontend} está em andamento, desenvolvido com a \emph{mesma} metodologia SDD e consumindo apenas o \texttt{api-gateway} pelos contratos OpenAPI já estabilizados. Isso faz parte da avaliação: verificar se os ganhos do SDD se repetem na camada de interface.''}
+
+Situação do repositório \texttt{fabrica-frontend} em 01/12/2026: Spec Kit inicializado e cinco especificações implementadas e integradas via PR (por Daniel):
+\begin{enumerate}
+\item \texttt{001-fundacao-auth-iam} --- base da aplicação, \emph{login} e gestão de usuários;
+\item \texttt{002-cadastros-equipamentos-importacao} --- cadastros e importação de planilha;
+\item \texttt{003-painel-agendamentos-certificados} --- painel de vencimentos, agendamentos e certificados;
+\item \texttt{004-integracoes-notificacoes} --- integrações com a terceirizada e notificações;
+\item \texttt{005-hardening-observabilidade-e2e} --- endurecimento, observabilidade e testes ponta a ponta.
+\end{enumerate}
+
+\atencao{A monografia prévia ainda trata o \emph{frontend} como ``próxima etapa''. Combinem com quem atualizou a biografia/monografia o que exatamente está concluído (testes, integração real com o \emph{gateway}, validação com usuários) antes da banca, para todos falarem a mesma coisa.}
+
+% ========================================================================
+\section{Gestão de projeto}
+\label{sec:gestao}
+
+\caixa{Como falar}{``Planejamos o projeto no ProjectLibre com uma EAP de seis fases, dependências entre tarefas, recursos atribuídos e uma linha de base. O projeto foi de 29/07 (criação do repositório) a 03/12 (entrega). Comparando planejado $\times$ realizado, algumas tarefas de desenvolvimento terminaram depois do previsto, mas comprimimos a revisão final e entregamos na data da linha de base.''}
+
+\begin{itemize}
+\item \textbf{EAP (6 fases)}: Iniciação; Planejamento e Pesquisa; Capacitação Técnica; Integração Externa e Mock; Desenvolvimento do Sistema (\emph{backend} e \emph{frontend}); Documentação e Fechamento.
+\item \textbf{Marcos}: 04/09 Plano de Pesquisa; 07/10 modelo da monografia; 27/10 1ª versão do \emph{mock}; 03/12 entrega final.
+\item \textbf{Linha de base}: ``foto'' do plano aprovado; serve para medir desvios.
+\item \textbf{Variação}: 5.1 Microsserviços terminou 6 dias úteis depois; 5.2 Batimento/TDD, 3 dias depois (adoção do SDD em 29/11); \emph{frontend} (5.4), 2 dias depois (01/12); ainda assim o projeto terminou em 03/12, igual à linha de base.
+\item \textbf{Mudança de escopo relevante}: integração direta com a certificadora inviável $\rightarrow$ decisão pelo simulador \emph{mock} (fase 4) $\rightarrow$ ADR-004 (\emph{polling}).
+\item \textbf{Recursos}: José --- repositório e configuração do SDD; Lucas --- requisitos do sistema de calibração; Daniel --- \emph{backend}, \emph{frontend} e \emph{mock}; Pedro, Lucas e José --- documentação e monografia.
+\item \textbf{Caminho crítico}: Monografia $\rightarrow$ Revisão final $\rightarrow$ Entrega.
+\item \textbf{Arquivos}: \texttt{docs/gestao-projeto-projectlibre/} (\texttt{TCC\_acompanhamento.xml} e README).
+\end{itemize}
+
+Termos de gestão para ter na ponta da língua: \textbf{EAP/WBS} (decomposição hierárquica do trabalho), \textbf{Gantt} (barras no tempo), \textbf{marco} (evento de duração zero), \textbf{dependência término-início}, \textbf{caminho crítico} (sequência sem folga que define o prazo final), \textbf{folga}, \textbf{linha de base}, \textbf{data de status}, \textbf{\% concluído}.
+
+% ========================================================================
+\section{Formatação da monografia --- pendências apontadas}
+\label{sec:formatacao}
+
+\begin{longtable}{P{3.2cm}P{6cm}P{6cm}}
+\toprule
+\textbf{Problema} & \textbf{Situação atual} & \textbf{Correção sugerida} \\
+\midrule
+\endhead
+Capa fora do padrão & \texttt{main.tex} usa a \texttt{\textbackslash imprimircapa} padrão do abn\TeX{}2. & Refazer a capa conforme o modelo oficial da FATESG/SENAI (logo, ordem e tamanhos dos elementos). Pedir o modelo ao professor se não estiver no repositório. \\
+Títulos muito grandes & Nenhum tamanho de título é configurado; vale o padrão do abn\TeX{}2 (capítulo bem maior que o texto). & ABNT/NBR 14724 usual: títulos em 12\,pt. Ex.: redefinir \texttt{\textbackslash ABNTEX\allowbreak chapter\allowbreak fontsize} como \texttt{\textbackslash normalsize} e fazer o mesmo para \texttt{section}/\texttt{subsection}, diferenciando só por negrito/caixa alta. \\
+Excesso de negrito & \texttt{\textbackslash textbf} no corpo do texto: Cap.~1 = 30, Cap.~2 = 33, Cap.~3 = 69, Cap.~4 = 3. & Negrito só em títulos e cabeçalhos de tabela. No texto, usar itálico apenas para termos estrangeiros. Revisar especialmente o Cap.~3. \\
+\bottomrule
+\end{longtable}
+
+% ========================================================================
+\section{Perguntas prováveis da banca}
+\label{sec:perguntas}
+
+\begin{enumerate}[leftmargin=*]
+\pergunta{O que é SDD e qual a diferença para o TDD?}{SDD é escrever e aprovar a especificação antes do código; o TDD é uma das práticas dentro dele, na fase de implementação. O SDD cobre também requisitos, contratos e arquitetura.}
+\pergunta{A IA escreveu o sistema? Qual foi o papel de vocês?}{A IA redigiu artefatos e código sob nossa direção; toda transição de fase passou por aprovação humana, e as decisões estão registradas em 7 ADRs.}
+\pergunta{Como vocês sabem que o SDD funcionou?}{46 ambiguidades resolvidas antes de codificar, 0 retrabalho arquitetural, 186/186 tarefas na ordem prevista, 72/72 testes verdes. Ressalva: caso único, sem grupo de controle.}
+\pergunta{Por que microsserviços e não um monólito?}{Contextos de negócio bem separados, integração assíncrona com terceiros e necessidade de escalar/isolar falhas. O custo é complexidade operacional, mitigado com observabilidade e \emph{hardening}.}
+\pergunta{Por que \emph{polling} e não \emph{webhook}?}{Porque a API da terceirizada não oferece \emph{webhook} --- descoberto na fase \texttt{plan} (ADR-004), antes de implementar algo inútil.}
+\pergunta{O que acontece se o Kafka cair?}{Os eventos ficam na tabela \emph{outbox} e são publicados quando ele volta; consumidores são idempotentes; mensagens inválidas vão para a DLT.}
+\pergunta{Vocês testaram com a empresa real?}{Não: validamos sobre o simulador Metrika e a planilha real (1.223 instrumentos). Validação com usuários é etapa futura.}
+\pergunta{Quanto custou usar IA?}{Os tokens não foram registrados durante as sessões; a monografia trará uma estimativa por cenários e a comparação Gemini $\times$ Claude $\times$ GPT.}
+\pergunta{Qual a maior limitação do trabalho?}{Estudo de caso único, acadêmico, com IA e simulador; não permite generalização estatística.}
+\pergunta{Como foi a gestão do projeto?}{Ver Seção~\ref{sec:gestao}: EAP, linha de base, desvios e replanejamento.}
+\end{enumerate}
+
+% ========================================================================
+\section{Dicas de apresentação}
+\label{sec:apresentacao}
+
+\begin{itemize}
+\item \textbf{Rodízio de respostas}: não deixar uma só pessoa responder tudo. Cada pergunta tem um ``dono'', e outro membro pode complementar.
+\item \textbf{Complementar a fala}: ``Complementando o que o colega disse\dots'' mostra domínio coletivo. Complementar não é repetir.
+\item \textbf{Não sabe?} Diga o que sabe e a limitação: ``Não medimos isso diretamente; o que temos é\dots''. Nunca invente número.
+\item \textbf{Tenha os números de cor}: 1.223 instrumentos; 7 specs; 7 ADRs; 112 FRs; 186 tarefas; 46 ambiguidades; 0 retrabalho; 72/72 testes; 7 módulos; 20.705 LOC; 11 \emph{spans} num \emph{trace}.
+\end{itemize}
+
+\subsection*{Sugestão de divisão de temas}
+\label{sec:divisao}
+\begin{longtable}{P{4cm}P{11.2cm}}
+\toprule
+\textbf{Membro} & \textbf{Temas principais (dono)} \\
+\midrule
+\endhead
+José Carlos & SDD/Spec Kit, ciclo de vida, métricas, ADRs. \\
+Daniel & Arquitetura do \emph{backend} e \emph{frontend} (stack, specs 001--005), \emph{mock}, integração com o \emph{gateway}. \\
+Lucas & Requisitos e fluxo funcional da calibração, gestão de projeto (ProjectLibre), conclusão. \\
+Pedro & Documentação: estrutura da monografia, metodologia científica (DSR, estudo de caso), referências. \\
+\bottomrule
+\end{longtable}
+\emph{A divisão é uma sugestão --- ajustem conforme quem escreveu cada parte.}
+
+\end{document}
